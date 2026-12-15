@@ -9,9 +9,10 @@
 //   4. Character feedback and cursor
 //   5. Timer
 //   6. Statistics (WPM and accuracy)
-//   7. Test lifecycle (start / finish / reset)
-//   8. Input handling
-//   9. Controls and wiring
+//   7. Mistyped key analysis
+//   8. Test lifecycle (start / finish / reset)
+//   9. Input handling
+//  10. Controls and wiring
 
 // ========================================
 // 1. DOM REFERENCES
@@ -33,6 +34,8 @@ const resultAccuracy = document.getElementById("result-accuracy");
 const resultRaw = document.getElementById("result-raw");
 const resultCharacters = document.getElementById("result-characters");
 const resultDuration = document.getElementById("result-duration");
+const weakKeysList = document.getElementById("weak-keys");
+const weakKeysEmpty = document.getElementById("weak-keys-empty");
 
 // ========================================
 // 2. STATE
@@ -58,6 +61,10 @@ let testFinished = false;
 let totalKeystrokes = 0;
 let correctKeystrokes = 0;
 let previousInputLength = 0;
+
+// Counts how often each expected character was typed wrongly,
+// e.g. { "e": 3, " ": 1 }. Used for the weak key summary.
+let mistypedKeys = {};
 
 // ========================================
 // 3. PASSAGE BUILDING AND RENDERING
@@ -304,6 +311,8 @@ function recordKeystrokes() {
 
         if (typedText[index] === targetText[index]) {
             correctKeystrokes++;
+        } else {
+            recordMistypedKey(targetText[index]);
         }
     }
 
@@ -328,11 +337,89 @@ function showResults() {
         correctCharacters + " / " + (totalKeystrokes - correctKeystrokes);
     resultDuration.textContent = Math.round(seconds) + "s";
 
+    renderWeakKeys();
+
     resultsSection.hidden = false;
 }
 
 // ========================================
-// 7. TEST LIFECYCLE
+// 7. MISTYPED KEY ANALYSIS
+// ========================================
+// Mistakes are stored against the key the user was *meant* to press,
+// which is what makes the summary useful for practice.
+
+const MAX_WEAK_KEYS = 5;
+
+function recordMistypedKey(expectedCharacter) {
+    // Typing past the end of the passage has no expected character.
+    if (typeof expectedCharacter !== "string") {
+        return;
+    }
+
+    mistypedKeys[expectedCharacter] =
+        (mistypedKeys[expectedCharacter] || 0) + 1;
+}
+
+/** Turns a character into something readable on a key chip. */
+function keyLabel(character) {
+    if (character === " ") {
+        return "space";
+    }
+
+    return character;
+}
+
+/** The most frequently mistyped keys, highest count first. */
+function weakKeys(limit = MAX_WEAK_KEYS) {
+    return Object.keys(mistypedKeys)
+        .map((character) => ({
+            character: character,
+            count: mistypedKeys[character]
+        }))
+        .sort((a, b) => b.count - a.count || a.character.localeCompare(b.character))
+        .slice(0, limit);
+}
+
+/** Renders the weak key chips, or an encouraging empty state. */
+function renderWeakKeys() {
+    const keys = weakKeys();
+
+    weakKeysList.innerHTML = "";
+
+    if (keys.length === 0) {
+        weakKeysList.hidden = true;
+        weakKeysEmpty.hidden = false;
+        weakKeysEmpty.textContent =
+            totalKeystrokes === 0
+                ? "No keystrokes recorded for this test."
+                : "No mistyped keys. That was a clean run.";
+        return;
+    }
+
+    weakKeysEmpty.hidden = true;
+    weakKeysList.hidden = false;
+
+    keys.forEach((key) => {
+        const item = document.createElement("li");
+        item.className = "weak-key";
+
+        const label = document.createElement("span");
+        label.className = "weak-key-char";
+        label.textContent = keyLabel(key.character);
+
+        const count = document.createElement("span");
+        count.className = "weak-key-count";
+        count.textContent =
+            key.count + (key.count === 1 ? " miss" : " misses");
+
+        item.appendChild(label);
+        item.appendChild(count);
+        weakKeysList.appendChild(item);
+    });
+}
+
+// ========================================
+// 8. TEST LIFECYCLE
 // ========================================
 
 function startTest() {
@@ -374,6 +461,7 @@ function resetTest() {
     totalKeystrokes = 0;
     correctKeystrokes = 0;
     previousInputLength = 0;
+    mistypedKeys = {};
 
     resultsSection.hidden = true;
 
@@ -393,7 +481,7 @@ function resetTest() {
 }
 
 // ========================================
-// 8. INPUT HANDLING
+// 9. INPUT HANDLING
 // ========================================
 
 typingInput.addEventListener("input", () => {
@@ -421,7 +509,7 @@ typingInput.addEventListener("input", () => {
 });
 
 // ========================================
-// 9. CONTROLS AND WIRING
+// 10. CONTROLS AND WIRING
 // ========================================
 
 modeButtons.forEach((button) => {

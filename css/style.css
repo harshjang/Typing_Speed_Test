@@ -363,6 +363,58 @@ textarea:focus-visible {
     color: var(--accent);
 }
 
+/* Weak keys */
+
+.weak-keys-block {
+    margin-top: 24px;
+    border-top: 1px solid var(--surface-raised);
+    padding-top: 20px;
+}
+
+.weak-keys-title {
+    font-size: 12px;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+.weak-keys {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.weak-key {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--background);
+    border: 1px solid var(--surface-raised);
+    border-radius: 8px;
+    padding: 8px 14px;
+}
+
+.weak-key-char {
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--error);
+    min-width: 12px;
+    text-align: center;
+}
+
+.weak-key-count {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.weak-keys-empty {
+    color: var(--muted);
+    font-size: 13px;
+}
+
 /* ========================================
    7. RESPONSIVE RULES
    ======================================== */
