@@ -1,21 +1,243 @@
-# TYPING SPEED TEST ⌨️
-A Tinkering Labs Initiative ❄️
-# Detailed Description
-Build a **Monkeytype-style typing trainer** using **HTML, CSS, and JavaScript**. A passage of text appears on screen; as you type, each character turns green or red instantly, a timer counts down, and at the end the app displays your **words per minute (WPM)**, **accuracy**, and the **keys you mistyped most often**. Past results are saved in the browser so users can track their improvement over time.
+# Typing Speed Test ⌨️
 
-Because it runs entirely in the browser with no backend or database setup required, every change you make is visible on screen immediately—making it an ideal first web project.
-# Roadmap
-- **Week 1 — Static Layout & Styling**
-    - Build the static layout with the text passage, typing area, timer, and results panel, styled cleanly with CSS (Flexbox + CSS variables).
-- **Week 2 — Live Typing Feedback & Modes**
-    - Implement live typing feedback (each character marked correct or incorrect as you type, with a moving cursor) and **15, 30, and 60-second** test modes.
-- **Week 3 — WPM, Accuracy & Random Passages**
-    - Add accurate WPM and accuracy calculations, random passages from a word list, and quick restart with a key press.
-- **Week 4 —Deployment**
-    - Deploy online
-# Instructions
-1. Clone the repository
-2. Work in branches only
-3. Add relevant commit messages in stages only
-4. Don't let AI use you
-5. Create Fun and have it. Good Luck!! 
+A Monkeytype-style typing trainer built with plain HTML, CSS and JavaScript.
+A passage appears on screen; as you type, each character turns light or red
+instantly, a countdown runs, and when time is up the app shows your words per
+minute, your accuracy, the keys you missed most often, and a running history
+of your previous attempts.
+
+No frameworks, no backend, no build step. Open the file and it runs.
+
+*A Tinkering Labs Initiative ❄️*
+
+---
+
+## Screenshots
+
+**Live typing feedback**
+
+![Typing in progress](assets/screenshots/typing.png)
+
+**Full page with results, weak keys and history**
+
+![Desktop view](assets/screenshots/desktop.png)
+
+**Mobile layout**
+
+<img src="assets/screenshots/mobile.png" width="320" alt="Mobile view">
+
+---
+
+## Features
+
+**Typing test**
+- A random passage each round, never the same one twice in a row
+- Live character feedback: correct, incorrect, and the character you are on
+- A blinking caret that follows your position and scrolls the passage for you
+- The countdown starts on your first keystroke, not on page load
+- 15, 30 and 60 second modes
+- The passage extends itself as you approach the end, so a fast typist never
+  runs out of words before the clock runs out
+- Pasting and dropping text are blocked
+- Input locks when time expires
+- Restart from the button or by pressing <kbd>Tab</kbd>
+
+**Statistics**
+- Words per minute, both net and raw
+- Accuracy measured per keystroke, so a mistake you fixed still counts
+- Correct and incorrect character totals
+- A results panel at the end of every test
+
+**Mistyped key analysis**
+- Every wrong keystroke is recorded against the key you were meant to press
+- The five weakest keys are ranked, with `space` shown by name
+- Clear empty states for a clean run and for a test with no keystrokes
+
+**Typing history**
+- Date, mode, WPM and accuracy saved for every finished test
+- Up to twenty attempts, newest first, surviving a page refresh
+- Corrupted or partial saved data is ignored rather than breaking the page
+- Clear history behind a confirmation dialog
+
+**Interface**
+- Consistent dark theme with a single set of CSS variables
+- Responsive from 320px phones up to wide desktops
+- Secondary text and error colours meet 4.5:1 contrast
+- Honours `prefers-reduced-motion`
+- Labelled controls, a live status line, and visible focus outlines
+
+---
+
+## Technology stack
+
+| Layer | Used |
+|---|---|
+| Markup | HTML5 |
+| Styling | CSS3 (custom properties, Flexbox, Grid, media queries) |
+| Behaviour | Vanilla JavaScript (ES6), DOM and keyboard events |
+| Storage | Browser `localStorage` |
+| Tests (dev only) | Python + Playwright |
+
+There are no runtime dependencies. Nothing is installed to run the app.
+
+---
+
+## How to run locally
+
+**Option 1 — open the file**
+
+```bash
+git clone https://github.com/harshjang/Typing_Speed_Test.git
+cd Typing_Speed_Test
+```
+
+Then open `index.html` in your browser.
+
+**Option 2 — serve it locally (recommended)**
+
+Some browsers restrict `localStorage` on `file://` URLs, so the history
+feature is best tested over HTTP:
+
+```bash
+python -m http.server 8000
+```
+
+Then visit <http://localhost:8000>.
+
+---
+
+## Project structure
+
+```
+Typing_Speed_Test/
+├── index.html              # Markup and page structure
+├── css/
+│   └── style.css           # Theme tokens, layout, typing area, responsive rules
+├── js/
+│   ├── passages.js         # The pool of practice passages
+│   └── script.js           # Typing engine, statistics, weak keys, history
+├── assets/
+│   └── screenshots/        # Images used in this README
+├── tests/
+│   └── browser-test.py     # Automated browser checks (development only)
+└── docs/
+    ├── TESTING.md          # Manual testing checklist
+    ├── DEMO-SCRIPT.md      # Two-minute demonstration script
+    └── NOTES.md            # Tools, challenges, bugs fixed, lessons learned
+```
+
+---
+
+## How WPM and accuracy are calculated
+
+One **word is five characters**. This is the standard used by typing tests so
+that long and short words count fairly, and it is why a passage full of short
+words does not inflate your score.
+
+```
+WPM (net) = (correct characters currently typed / 5) / minutes elapsed
+WPM (raw) = (all characters typed        / 5) / minutes elapsed
+Accuracy  =  correct keystrokes / total keystrokes
+```
+
+Three deliberate choices behind these formulas:
+
+1. **Minutes elapsed is real time since your first keystroke**, not the length
+   of the mode you picked. A test that ends early, or a short 15 second run,
+   still produces a sensible number instead of being divided by the full
+   duration.
+
+2. **WPM is measured against the text as it currently stands.** If you type a
+   wrong letter and fix it, that character counts towards your speed, because
+   the text you produced is correct.
+
+3. **Accuracy is measured per keystroke and never decreases retroactively.**
+   Every character you add is counted once, the moment you type it. Fixing a
+   mistake does not erase it from the accuracy figure. This is the part most
+   naive implementations get wrong: if accuracy is recalculated from the final
+   text, a user can backspace their way to 100% on every test.
+
+Backspacing itself is not counted as a keystroke, and WPM is suppressed for
+the first second of a test so the display does not flash a meaningless
+three-digit number on the very first letter.
+
+**Worked example.** You type 10 correct characters, then one wrong character,
+backspace, and type the right one.
+
+- Keystrokes: 12 total, 11 correct → accuracy **91.7%**
+- Correct characters in the text: 11 → net WPM uses 11
+- The wrong keystroke is also recorded against the key you should have pressed,
+  and appears in *Keys you missed most*
+
+---
+
+## How localStorage is used
+
+Everything stays in your browser. Nothing is uploaded anywhere.
+
+- **Key:** `typingSpeedTest.history`
+- **Value:** a JSON array of up to 20 entries, newest first
+
+```json
+[
+  { "date": "2026-12-15T17:11:04.512Z", "duration": 15, "wpm": 54, "accuracy": 97.6 }
+]
+```
+
+One entry is written each time a test finishes. Because stored data can be
+edited by hand, left over from an older version, or unavailable entirely
+(private browsing, blocked cookies), the app:
+
+- wraps every read and write, so a refused storage call cannot break the page
+- ignores the stored value if it is not valid JSON or not an array
+- validates every entry and silently drops the ones that fail
+- caps the list at 20 entries
+- tells you in the status line if a result could not be saved
+
+Clearing history removes that one key after a confirmation dialog.
+
+---
+
+## Testing
+
+A manual checklist is in [`docs/TESTING.md`](docs/TESTING.md).
+
+The automated suite drives a real browser and covers 62 checks, including the
+statistics formulas, corrupted storage, and layout overflow at five widths:
+
+```bash
+pip install playwright
+playwright install chromium
+
+python -m http.server 8899     # terminal 1, from the project root
+python tests/browser-test.py   # terminal 2
+```
+
+---
+
+## Deployment
+
+**Live link:** _not deployed yet — this will be filled in after deployment._
+
+The project is a static site, so GitHub Pages works without configuration:
+
+1. Push the branch and merge it into `main`.
+2. In the repository, open **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to *Deploy from a branch*.
+4. Choose branch `main`, folder `/ (root)`, and click **Save**.
+5. Wait for the Pages build, then copy the URL it shows into the line above.
+
+Netlify or Vercel also work: point them at the repository, leave the build
+command empty and set the publish directory to the repository root.
+
+---
+
+## Future improvements
+
+- A words mode (25, 50, 100 words) alongside the timed modes
+- A chart of WPM over time built from the saved history
+- Per-key accuracy over all attempts, not just the last test
+- Punctuation and numbers as optional difficulty toggles
+- A light theme and a theme switcher
+- Sound and haptic feedback toggles
+- Exporting history as a CSV file
