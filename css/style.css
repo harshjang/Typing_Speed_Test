@@ -18,9 +18,12 @@
     --surface: #2c2e31;
     --surface-raised: #414347;
     --text: #d1d0c5;
-    --muted: #646669;
+    /* Secondary interface text: light enough to pass contrast checks. */
+    --muted: #9a9ca0;
+    /* Text waiting to be typed is deliberately dimmer than the rest. */
+    --passage-pending: #646669;
     --accent: #e2b714;
-    --error: #ca4754;
+    --error: #ef6b78;
     --white: #ffffff;
 
     --radius: 10px;
@@ -193,6 +196,14 @@ textarea:focus-visible {
     color: var(--text);
 }
 
+.typing-title {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 .typing-hint {
     color: var(--muted);
     letter-spacing: 0;
@@ -211,7 +222,7 @@ textarea:focus-visible {
     font-family: var(--mono);
     font-size: 24px;
     line-height: 52px;
-    color: var(--muted);
+    color: var(--passage-pending);
     user-select: none;
     scroll-behavior: smooth;
 }
@@ -232,7 +243,7 @@ textarea:focus-visible {
 
 .char.incorrect {
     color: var(--error);
-    background: rgba(202, 71, 84, 0.16);
+    background: rgba(239, 107, 120, 0.15);
     border-radius: 2px;
 }
 
@@ -287,8 +298,13 @@ textarea:focus-visible {
     cursor: pointer;
 }
 
-.typing-area.unfocused .focus-overlay {
+.typing-area.unfocused:not(.finished) .focus-overlay {
     display: flex;
+}
+
+/* A finished test dims the passage instead of covering it. */
+.typing-area.finished .passage {
+    opacity: 0.55;
 }
 
 .typing-status {
@@ -504,7 +520,24 @@ textarea:focus-visible {
 }
 
 /* ========================================
-   8. RESPONSIVE RULES
+   8. MOTION PREFERENCES
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    .char.current::before {
+        opacity: 1;
+    }
+}
+
+/* ========================================
+   9. RESPONSIVE RULES
    ======================================== */
 
 @media (max-width: 760px) {

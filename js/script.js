@@ -622,6 +622,7 @@ function finishTest() {
 
     testFinished = true;
     typingInput.disabled = true;
+    typingArea.classList.add("finished");
 
     timerDisplay.textContent = "0";
     statusElement.textContent = "Test complete. Press Tab to try again.";
@@ -647,6 +648,7 @@ function resetTest() {
 
     typingInput.value = "";
     typingInput.disabled = false;
+    typingArea.classList.remove("finished");
 
     timerDisplay.textContent = selectedTime;
     wpmDisplay.textContent = "0";

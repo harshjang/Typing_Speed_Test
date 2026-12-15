@@ -54,8 +54,11 @@
         <section class="typing-section">
 
             <div class="typing-heading">
-                <span>START TYPING</span>
-                <span class="typing-hint">Tab restarts &middot; pasting is disabled</span>
+                <h2 class="typing-title">Start typing</h2>
+                <span class="typing-hint" id="typing-hint">
+                    The timer starts on your first keystroke &middot;
+                    Tab restarts &middot; pasting is disabled
+                </span>
             </div>
 
             <!--
@@ -70,6 +73,7 @@
                     id="typing-input"
                     class="typing-input"
                     aria-label="Type the displayed passage here"
+                    aria-describedby="typing-hint typing-status"
                     autocomplete="off"
                     autocorrect="off"
                     autocapitalize="off"
@@ -81,7 +85,7 @@
                 </div>
             </div>
 
-            <p class="typing-status" id="typing-status" aria-live="polite">
+            <p class="typing-status" id="typing-status" role="status" aria-live="polite">
                 Start typing to begin the test.
             </p>
 
