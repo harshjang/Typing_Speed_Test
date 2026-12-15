@@ -10,9 +10,10 @@
 //   5. Timer
 //   6. Statistics (WPM and accuracy)
 //   7. Mistyped key analysis
-//   8. Test lifecycle (start / finish / reset)
-//   9. Input handling
-//  10. Controls and wiring
+//   8. Typing history (localStorage)
+//   9. Test lifecycle (start / finish / reset)
+//  10. Input handling
+//  11. Controls and wiring
 
 // ========================================
 // 1. DOM REFERENCES
@@ -36,6 +37,10 @@ const resultCharacters = document.getElementById("result-characters");
 const resultDuration = document.getElementById("result-duration");
 const weakKeysList = document.getElementById("weak-keys");
 const weakKeysEmpty = document.getElementById("weak-keys-empty");
+const historyBody = document.getElementById("history-body");
+const historyTable = document.getElementById("history-table");
+const historyEmpty = document.getElementById("history-empty");
+const clearHistoryButton = document.getElementById("clear-history-btn");
 
 // ========================================
 // 2. STATE
@@ -339,6 +344,15 @@ function showResults() {
 
     renderWeakKeys();
 
+    saveResultToHistory({
+        date: new Date().toISOString(),
+        duration: selectedTime,
+        wpm: wordsPerMinute(correctCharacters),
+        accuracy: accuracyPercentage()
+    });
+
+    renderHistory();
+
     resultsSection.hidden = false;
 }
 
@@ -419,7 +433,173 @@ function renderWeakKeys() {
 }
 
 // ========================================
-// 8. TEST LIFECYCLE
+// 8. TYPING HISTORY (localStorage)
+// ========================================
+// Results are kept in the browser only. Everything that touches storage
+// is wrapped, because localStorage can be unavailable (private mode,
+// blocked cookies) or hold data written by an older version of the app.
+
+const HISTORY_KEY = "typingSpeedTest.history";
+const MAX_HISTORY_ENTRIES = 20;
+
+/** Reads a key from localStorage, returning null if storage is unusable. */
+function readStorage(key) {
+    try {
+        return window.localStorage.getItem(key);
+    } catch (error) {
+        return null;
+    }
+}
+
+/** Writes to localStorage. Returns false if the write was refused. */
+function writeStorage(key, value) {
+    try {
+        window.localStorage.setItem(key, value);
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
+
+/** A stored entry is only used if every field is present and sane. */
+function isValidEntry(entry) {
+    return (
+        entry !== null &&
+        typeof entry === "object" &&
+        typeof entry.date === "string" &&
+        !Number.isNaN(Date.parse(entry.date)) &&
+        Number.isFinite(entry.duration) &&
+        entry.duration > 0 &&
+        Number.isFinite(entry.wpm) &&
+        entry.wpm >= 0 &&
+        Number.isFinite(entry.accuracy) &&
+        entry.accuracy >= 0 &&
+        entry.accuracy <= 100
+    );
+}
+
+/**
+ * Loads saved results. Corrupted or partially corrupted data is dropped
+ * rather than crashing the page, so a bad entry can never lock the user
+ * out of the app.
+ */
+function loadHistory() {
+    const raw = readStorage(HISTORY_KEY);
+
+    if (!raw) {
+        return [];
+    }
+
+    let parsed;
+
+    try {
+        parsed = JSON.parse(raw);
+    } catch (error) {
+        return [];
+    }
+
+    if (!Array.isArray(parsed)) {
+        return [];
+    }
+
+    return parsed.filter(isValidEntry).slice(0, MAX_HISTORY_ENTRIES);
+}
+
+/** Saves one finished test at the top of the history list. */
+function saveResultToHistory(entry) {
+    const history = [entry].concat(loadHistory()).slice(0, MAX_HISTORY_ENTRIES);
+
+    const saved = writeStorage(HISTORY_KEY, JSON.stringify(history));
+
+    if (!saved) {
+        statusElement.textContent =
+            "Result could not be saved: browser storage is unavailable.";
+    }
+
+    return saved;
+}
+
+/** Date formatting that still works if the locale API misbehaves. */
+function formatDate(isoString) {
+    const date = new Date(isoString);
+
+    try {
+        return date.toLocaleString(undefined, {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    } catch (error) {
+        return date.toISOString().slice(0, 16).replace("T", " ");
+    }
+}
+
+/** Draws the history table, or its empty state. */
+function renderHistory() {
+    const history = loadHistory();
+
+    historyBody.innerHTML = "";
+
+    if (history.length === 0) {
+        historyTable.hidden = true;
+        historyEmpty.hidden = false;
+        clearHistoryButton.disabled = true;
+        return;
+    }
+
+    historyTable.hidden = false;
+    historyEmpty.hidden = true;
+    clearHistoryButton.disabled = false;
+
+    history.forEach((entry) => {
+        const row = document.createElement("tr");
+
+        const cells = [
+            formatDate(entry.date),
+            entry.duration + "s",
+            String(entry.wpm),
+            entry.accuracy.toFixed(1) + "%"
+        ];
+
+        cells.forEach((text) => {
+            const cell = document.createElement("td");
+            cell.textContent = text;
+            row.appendChild(cell);
+        });
+
+        historyBody.appendChild(row);
+    });
+}
+
+/** Clears saved results after the user confirms. */
+function clearHistory() {
+    const history = loadHistory();
+
+    if (history.length === 0) {
+        return;
+    }
+
+    const confirmed = window.confirm(
+        "Delete all " + history.length + " saved results? This cannot be undone."
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        window.localStorage.removeItem(HISTORY_KEY);
+    } catch (error) {
+        // Nothing more we can do; the table below will show what is left.
+    }
+
+    renderHistory();
+}
+
+// ========================================
+// 9. TEST LIFECYCLE
 // ========================================
 
 function startTest() {
@@ -481,7 +661,7 @@ function resetTest() {
 }
 
 // ========================================
-// 9. INPUT HANDLING
+// 10. INPUT HANDLING
 // ========================================
 
 typingInput.addEventListener("input", () => {
@@ -509,7 +689,7 @@ typingInput.addEventListener("input", () => {
 });
 
 // ========================================
-// 10. CONTROLS AND WIRING
+// 11. CONTROLS AND WIRING
 // ========================================
 
 modeButtons.forEach((button) => {
@@ -529,6 +709,8 @@ modeButtons.forEach((button) => {
 });
 
 restartButton.addEventListener("click", resetTest);
+
+clearHistoryButton.addEventListener("click", clearHistory);
 
 // Tab restarts the test from anywhere, the way typing trainers usually do.
 document.addEventListener("keydown", (event) => {
@@ -563,3 +745,4 @@ focusOverlay.addEventListener("click", () => {
 // ========================================
 
 resetTest();
+renderHistory();

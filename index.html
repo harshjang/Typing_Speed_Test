@@ -124,6 +124,31 @@
             </div>
         </section>
 
+        <section class="history" aria-label="Previous attempts">
+            <div class="history-heading">
+                <h2 class="history-title">Previous attempts</h2>
+                <button class="clear-history-btn" id="clear-history-btn">
+                    Clear history
+                </button>
+            </div>
+
+            <table class="history-table" id="history-table" hidden>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Mode</th>
+                        <th scope="col">WPM</th>
+                        <th scope="col">Accuracy</th>
+                    </tr>
+                </thead>
+                <tbody id="history-body"></tbody>
+            </table>
+
+            <p class="history-empty" id="history-empty" hidden>
+                No tests saved yet. Finish a test and your result will appear here.
+            </p>
+        </section>
+
         <footer class="footer">
             <p>Built with HTML, CSS &amp; JavaScript</p>
             <p>Keep practicing. Keep improving.</p>

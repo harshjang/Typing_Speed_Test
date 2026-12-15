@@ -416,7 +416,95 @@ textarea:focus-visible {
 }
 
 /* ========================================
-   7. RESPONSIVE RULES
+   7. TYPING HISTORY
+   ======================================== */
+
+.history {
+    margin-top: 24px;
+    background: var(--surface);
+    padding: 26px 30px 28px;
+    border-radius: var(--radius);
+}
+
+.history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.history-title {
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.clear-history-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--surface-raised);
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.clear-history-btn:hover:not(:disabled) {
+    color: var(--error);
+    border-color: var(--error);
+}
+
+.clear-history-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.history-table[hidden] {
+    display: none;
+}
+
+.history-table th {
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: 1.4px;
+    color: var(--muted);
+    font-weight: 600;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--surface-raised);
+}
+
+.history-table td {
+    padding: 11px 0;
+    border-bottom: 1px solid rgba(65, 67, 71, 0.5);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.history-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.history-table td:nth-child(3) {
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.history-empty {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ========================================
+   8. RESPONSIVE RULES
    ======================================== */
 
 @media (max-width: 760px) {
@@ -486,8 +574,18 @@ textarea:focus-visible {
         line-height: 36px;
     }
 
-    .results {
+    .results,
+    .history {
         padding: 20px 16px 22px;
+    }
+
+    .history-table {
+        font-size: 13px;
+    }
+
+    .history-table th:first-child,
+    .history-table td:first-child {
+        max-width: 110px;
     }
 
     .results-grid {
