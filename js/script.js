@@ -8,9 +8,10 @@
 //   3. Passage building and rendering
 //   4. Character feedback and cursor
 //   5. Timer
-//   6. Test lifecycle (start / finish / reset)
-//   7. Input handling
-//   8. Controls and wiring
+//   6. Statistics (WPM and accuracy)
+//   7. Test lifecycle (start / finish / reset)
+//   8. Input handling
+//   9. Controls and wiring
 
 // ========================================
 // 1. DOM REFERENCES
@@ -26,6 +27,12 @@ const typingInput = document.getElementById("typing-input");
 const statusElement = document.getElementById("typing-status");
 const typingArea = document.getElementById("typing-area");
 const focusOverlay = document.getElementById("focus-overlay");
+const resultsSection = document.getElementById("results");
+const resultWpm = document.getElementById("result-wpm");
+const resultAccuracy = document.getElementById("result-accuracy");
+const resultRaw = document.getElementById("result-raw");
+const resultCharacters = document.getElementById("result-characters");
+const resultDuration = document.getElementById("result-duration");
 
 // ========================================
 // 2. STATE
@@ -44,6 +51,13 @@ let startTimestamp = null; // ms, set on the very first keystroke
 let timerInterval = null;
 let testStarted = false;
 let testFinished = false;
+
+// Keystroke counters. These only ever grow during a test: a character
+// that was typed wrongly stays counted as a mistake even after the user
+// backspaces and fixes it, which is what keeps accuracy honest.
+let totalKeystrokes = 0;
+let correctKeystrokes = 0;
+let previousInputLength = 0;
 
 // ========================================
 // 3. PASSAGE BUILDING AND RENDERING
@@ -204,6 +218,7 @@ function startTimer() {
 
     timerInterval = setInterval(() => {
         timerDisplay.textContent = Math.ceil(remainingSeconds());
+        updateLiveStatistics();
 
         if (remainingSeconds() <= 0) {
             finishTest();
@@ -217,7 +232,107 @@ function stopTimer() {
 }
 
 // ========================================
-// 6. TEST LIFECYCLE
+// 6. STATISTICS
+// ========================================
+//
+// How the numbers are defined
+// ---------------------------
+// One "word" is five characters, which is the standard used by typing
+// tests so that long and short words count fairly.
+//
+//   WPM (net)  = (correct characters currently typed / 5) / minutes
+//   WPM (raw)  = (all characters typed / 5) / minutes
+//   Accuracy   = correct keystrokes / total keystrokes
+//
+// WPM is measured against the text as it now stands, so correcting a
+// mistake earns the character back. Accuracy is measured per keystroke,
+// so a mistake that was fixed still counts as a mistake. Minutes are
+// the real seconds elapsed since the first keystroke, which keeps short
+// tests and tests that end early honest.
+
+/** Characters in the typed text that currently match the passage. */
+function correctCharacterCount() {
+    const typedText = typingInput.value;
+    let count = 0;
+
+    for (let index = 0; index < typedText.length; index++) {
+        if (typedText[index] === targetText[index]) {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+/**
+ * Converts a character count into words per minute.
+ * Returns 0 for the first second so the display does not flash a
+ * meaningless three digit number on the very first keystroke.
+ */
+function wordsPerMinute(characterCount) {
+    const minutes = elapsedSeconds() / 60;
+
+    if (minutes <= 0 || elapsedSeconds() < 1) {
+        return 0;
+    }
+
+    return Math.round(characterCount / 5 / minutes);
+}
+
+function accuracyPercentage() {
+    if (totalKeystrokes === 0) {
+        return 100;
+    }
+
+    return (correctKeystrokes / totalKeystrokes) * 100;
+}
+
+/**
+ * Counts the characters added since the last input event. Characters are
+ * only counted when the text grows, so backspacing does not add or
+ * remove keystrokes from the totals.
+ */
+function recordKeystrokes() {
+    const typedText = typingInput.value;
+
+    for (
+        let index = previousInputLength;
+        index < typedText.length;
+        index++
+    ) {
+        totalKeystrokes++;
+
+        if (typedText[index] === targetText[index]) {
+            correctKeystrokes++;
+        }
+    }
+
+    previousInputLength = typedText.length;
+}
+
+function updateLiveStatistics() {
+    wpmDisplay.textContent = wordsPerMinute(correctCharacterCount());
+    accuracyDisplay.textContent = accuracyPercentage().toFixed(1) + "%";
+}
+
+/** Fills in and reveals the panel shown when a test ends. */
+function showResults() {
+    const correctCharacters = correctCharacterCount();
+    const typedLength = typingInput.value.length;
+    const seconds = Math.min(elapsedSeconds(), selectedTime);
+
+    resultWpm.textContent = wordsPerMinute(correctCharacters);
+    resultAccuracy.textContent = accuracyPercentage().toFixed(1) + "%";
+    resultRaw.textContent = wordsPerMinute(typedLength);
+    resultCharacters.textContent =
+        correctCharacters + " / " + (totalKeystrokes - correctKeystrokes);
+    resultDuration.textContent = Math.round(seconds) + "s";
+
+    resultsSection.hidden = false;
+}
+
+// ========================================
+// 7. TEST LIFECYCLE
 // ========================================
 
 function startTest() {
@@ -245,6 +360,8 @@ function finishTest() {
     statusElement.textContent = "Test complete. Press Tab to try again.";
 
     updateCharacterFeedback();
+    updateLiveStatistics();
+    showResults();
 }
 
 function resetTest() {
@@ -253,6 +370,12 @@ function resetTest() {
     startTimestamp = null;
     testStarted = false;
     testFinished = false;
+
+    totalKeystrokes = 0;
+    correctKeystrokes = 0;
+    previousInputLength = 0;
+
+    resultsSection.hidden = true;
 
     typingInput.value = "";
     typingInput.disabled = false;
@@ -270,7 +393,7 @@ function resetTest() {
 }
 
 // ========================================
-// 7. INPUT HANDLING
+// 8. INPUT HANDLING
 // ========================================
 
 typingInput.addEventListener("input", () => {
@@ -283,7 +406,9 @@ typingInput.addEventListener("input", () => {
         startTest();
     }
 
+    recordKeystrokes();
     updateCharacterFeedback();
+    updateLiveStatistics();
     extendTargetTextIfNeeded();
 });
 
@@ -296,7 +421,7 @@ typingInput.addEventListener("input", () => {
 });
 
 // ========================================
-// 8. CONTROLS AND WIRING
+// 9. CONTROLS AND WIRING
 // ========================================
 
 modeButtons.forEach((button) => {

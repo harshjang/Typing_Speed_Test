@@ -299,7 +299,72 @@ textarea:focus-visible {
 }
 
 /* ========================================
-   6. RESPONSIVE RULES
+   6. RESULTS PANEL
+   ======================================== */
+
+.results {
+    margin-top: 24px;
+    background: var(--surface);
+    padding: 26px 30px 28px;
+    border-radius: var(--radius);
+    animation: fade-in 0.25s ease;
+}
+
+.results[hidden] {
+    display: none;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+.results-title {
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 14px;
+}
+
+.result-card {
+    background: var(--background);
+    border-radius: 8px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.result-label {
+    font-size: 10px;
+    letter-spacing: 1.6px;
+    color: var(--muted);
+}
+
+.result-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.result-card--primary .result-value {
+    font-size: 36px;
+    color: var(--accent);
+}
+
+/* ========================================
+   7. RESPONSIVE RULES
    ======================================== */
 
 @media (max-width: 760px) {
@@ -367,5 +432,21 @@ textarea:focus-visible {
     .typing-input {
         font-size: 17px;
         line-height: 36px;
+    }
+
+    .results {
+        padding: 20px 16px 22px;
+    }
+
+    .results-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .result-card--primary .result-value {
+        font-size: 28px;
+    }
+
+    .result-value {
+        font-size: 19px;
     }
 }
