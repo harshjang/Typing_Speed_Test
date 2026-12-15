@@ -1,9 +1,21 @@
+// ========================================
+// TYPING SPEED TEST
+// ========================================
+// Plain browser JavaScript. No frameworks, no build step.
+// Sections:
+//   1. DOM references
+//   2. State
+//   3. Passage building and rendering
+//   4. Character feedback and cursor
+//   5. Timer
+//   6. Test lifecycle (start / finish / reset)
+//   7. Input handling
+//   8. Controls and wiring
 
 // ========================================
-// TYPING SPEED TEST - TYPING ENGINE
+// 1. DOM REFERENCES
 // ========================================
 
-// DOM elements
 const modeButtons = document.querySelectorAll(".mode-btn");
 const timerDisplay = document.getElementById("timer");
 const wpmDisplay = document.getElementById("wpm");
@@ -12,181 +24,233 @@ const restartButton = document.getElementById("restart-btn");
 const passageElement = document.getElementById("passage");
 const typingInput = document.getElementById("typing-input");
 const statusElement = document.getElementById("typing-status");
+const typingArea = document.getElementById("typing-area");
+const focusOverlay = document.getElementById("focus-overlay");
 
-// Test passage
-const passageText =
-    "The quick brown fox jumps over the lazy dog. Practice makes progress. Every word you type brings you closer to becoming a faster and more accurate typist.";
+// ========================================
+// 2. STATE
+// ========================================
 
-// Test variables
-let selectedTime = 15;
-let timeLeft = selectedTime;
+// How much text to keep ahead of the cursor so a timed test never
+// runs out of words before the clock runs out.
+const REFILL_THRESHOLD = 120;
+
+let selectedTime = 15; // seconds, chosen with the mode buttons
+let targetText = ""; // the text the user has to type
+let characterSpans = []; // one <span> per character, in order
+let lastPassageIndex = -1; // avoids repeating the same passage twice
+
+let startTimestamp = null; // ms, set on the very first keystroke
 let timerInterval = null;
 let testStarted = false;
 let testFinished = false;
 
 // ========================================
-// DISPLAY PASSAGE
+// 3. PASSAGE BUILDING AND RENDERING
 // ========================================
 
-function renderPassage() {
-    passageElement.innerHTML = "";
-
-    passageText.split("").forEach((character, index) => {
-        const span = document.createElement("span");
-
-        span.classList.add("char");
-        span.textContent = character;
-        span.dataset.index = index;
-
-        passageElement.appendChild(span);
-    });
-
-    updateCursor();
-}
-
-// ========================================
-// UPDATE CHARACTER FEEDBACK
-// ========================================
-
-function updateCharacterFeedback() {
-    const typedText = typingInput.value;
-    const characters = passageElement.querySelectorAll(".char");
-
-    characters.forEach((character, index) => {
-        character.classList.remove(
-            "correct",
-            "incorrect",
-            "current"
-        );
-
-        if (index < typedText.length) {
-            if (typedText[index] === passageText[index]) {
-                character.classList.add("correct");
-            } else {
-                character.classList.add("incorrect");
-            }
-        }
-    });
-
-    updateCursor();
-    updateAccuracy();
-}
-
-// ========================================
-// MOVING CURSOR
-// ========================================
-
-function updateCursor() {
-    const characters = passageElement.querySelectorAll(".char");
-    const typedLength = typingInput.value.length;
-
-    characters.forEach((character) => {
-        character.classList.remove("current");
-    });
-
-    if (typedLength < characters.length) {
-        characters[typedLength].classList.add("current");
+/**
+ * Returns a random passage, avoiding the one used immediately before.
+ * With only one passage available it simply returns that passage.
+ */
+function pickPassage() {
+    if (PASSAGES.length === 1) {
+        return PASSAGES[0];
     }
+
+    let index = lastPassageIndex;
+
+    while (index === lastPassageIndex) {
+        index = Math.floor(Math.random() * PASSAGES.length);
+    }
+
+    lastPassageIndex = index;
+
+    return PASSAGES[index];
 }
 
-// ========================================
-// ACCURACY CALCULATION
-// ========================================
+/** Starts a fresh target text from a single random passage. */
+function buildTargetText() {
+    targetText = pickPassage();
+}
 
-function updateAccuracy() {
-    const typedText = typingInput.value;
+/**
+ * Adds another passage to the end of the target text when the user is
+ * close to running out. This keeps a 60 second test going even for a
+ * very fast typist, instead of ending the test early.
+ */
+function extendTargetTextIfNeeded() {
+    const remaining = targetText.length - typingInput.value.length;
 
-    if (typedText.length === 0) {
-        accuracyDisplay.textContent = "100%";
+    if (remaining > REFILL_THRESHOLD) {
         return;
     }
 
-    let correctCharacters = 0;
+    targetText += " " + pickPassage();
+    renderPassage();
+    updateCharacterFeedback();
+}
 
-    for (let i = 0; i < typedText.length; i++) {
-        if (typedText[i] === passageText[i]) {
-            correctCharacters++;
+/**
+ * Draws the target text as individual character spans, grouped into
+ * words so that lines wrap between words rather than inside them.
+ */
+function renderPassage() {
+    passageElement.innerHTML = "";
+    characterSpans = [];
+
+    const words = targetText.split(" ");
+
+    words.forEach((word, wordIndex) => {
+        const wordElement = document.createElement("span");
+        wordElement.className = "word";
+
+        const isLastWord = wordIndex === words.length - 1;
+        const wordText = isLastWord ? word : word + " ";
+
+        for (const character of wordText) {
+            const span = document.createElement("span");
+
+            span.className = "char";
+            span.textContent = character;
+
+            wordElement.appendChild(span);
+            characterSpans.push(span);
         }
-    }
 
-    const accuracy =
-        (correctCharacters / typedText.length) * 100;
-
-    accuracyDisplay.textContent =
-        accuracy.toFixed(1) + "%";
+        passageElement.appendChild(wordElement);
+    });
 }
 
 // ========================================
-// START TIMER
+// 4. CHARACTER FEEDBACK AND CURSOR
 // ========================================
 
+/**
+ * Marks every character as correct, incorrect, pending or current.
+ * Classes are only written when they actually change, so repainting
+ * on each keystroke stays cheap.
+ */
+function updateCharacterFeedback() {
+    const typedText = typingInput.value;
+
+    for (let index = 0; index < characterSpans.length; index++) {
+        const span = characterSpans[index];
+
+        let className = "char";
+
+        if (index < typedText.length) {
+            className +=
+                typedText[index] === targetText[index]
+                    ? " correct"
+                    : " incorrect";
+        }
+
+        if (index === typedText.length && !testFinished) {
+            className += " current";
+        }
+
+        if (span.className !== className) {
+            span.className = className;
+        }
+    }
+
+    scrollCursorIntoView();
+}
+
+/** Keeps the character being typed visible inside the passage box. */
+function scrollCursorIntoView() {
+    const current = passageElement.querySelector(".char.current");
+
+    if (!current) {
+        return;
+    }
+
+    const boxTop = passageElement.scrollTop;
+    const boxBottom = boxTop + passageElement.clientHeight;
+    const charTop = current.offsetTop;
+    const charBottom = charTop + current.offsetHeight;
+
+    if (charBottom > boxBottom || charTop < boxTop) {
+        passageElement.scrollTop =
+            charTop - passageElement.clientHeight / 2 + current.offsetHeight;
+    }
+}
+
+// ========================================
+// 5. TIMER
+// ========================================
+
+/** Seconds elapsed since the first keystroke (0 before the test starts). */
+function elapsedSeconds() {
+    if (startTimestamp === null) {
+        return 0;
+    }
+
+    return (Date.now() - startTimestamp) / 1000;
+}
+
+/** Whole seconds still on the clock, never below zero. */
+function remainingSeconds() {
+    return Math.max(0, selectedTime - elapsedSeconds());
+}
+
+/**
+ * The clock is driven by timestamps rather than by counting interval
+ * ticks, so a background tab or a slow frame cannot make it drift.
+ */
 function startTimer() {
-    if (testStarted || testFinished) return;
-
-    testStarted = true;
-
-    statusElement.textContent = "Test in progress...";
+    startTimestamp = Date.now();
 
     timerInterval = setInterval(() => {
-        timeLeft--;
+        timerDisplay.textContent = Math.ceil(remainingSeconds());
 
-        timerDisplay.textContent = timeLeft;
-
-        if (timeLeft <= 0) {
+        if (remainingSeconds() <= 0) {
             finishTest();
         }
-    }, 1000);
+    }, 100);
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
 }
 
 // ========================================
-// FINISH TEST
+// 6. TEST LIFECYCLE
 // ========================================
+
+function startTest() {
+    if (testStarted || testFinished) {
+        return;
+    }
+
+    testStarted = true;
+    statusElement.textContent = "Test in progress. Keep going.";
+
+    startTimer();
+}
 
 function finishTest() {
-    clearInterval(timerInterval);
+    if (testFinished) {
+        return;
+    }
 
-    timerInterval = null;
+    stopTimer();
+
     testFinished = true;
-
     typingInput.disabled = true;
 
-    statusElement.textContent =
-        "Test completed! Great effort.";
-}
-
-// ========================================
-// HANDLE USER INPUT
-// ========================================
-
-typingInput.addEventListener("input", () => {
-    if (testFinished) return;
-
-    if (typingInput.value.length > 0) {
-        startTimer();
-    }
+    timerDisplay.textContent = "0";
+    statusElement.textContent = "Test complete. Press Tab to try again.";
 
     updateCharacterFeedback();
-
-    if (typingInput.value.length === passageText.length) {
-        finishTest();
-    }
-});
-
-// Prevent pasting text into the test
-typingInput.addEventListener("paste", (event) => {
-    event.preventDefault();
-});
-
-// ========================================
-// RESET TEST
-// ========================================
+}
 
 function resetTest() {
-    clearInterval(timerInterval);
+    stopTimer();
 
-    timerInterval = null;
-
-    timeLeft = selectedTime;
+    startTimestamp = null;
     testStarted = false;
     testFinished = false;
 
@@ -196,24 +260,54 @@ function resetTest() {
     timerDisplay.textContent = selectedTime;
     wpmDisplay.textContent = "0";
     accuracyDisplay.textContent = "100%";
+    statusElement.textContent = "Start typing to begin the test.";
 
-    statusElement.textContent =
-        "Start typing to begin the test.";
-
+    buildTargetText();
     renderPassage();
+    updateCharacterFeedback();
+
+    typingInput.focus();
 }
 
 // ========================================
-// TEST MODE SELECTION
+// 7. INPUT HANDLING
+// ========================================
+
+typingInput.addEventListener("input", () => {
+    if (testFinished) {
+        typingInput.value = "";
+        return;
+    }
+
+    if (typingInput.value.length > 0) {
+        startTest();
+    }
+
+    updateCharacterFeedback();
+    extendTargetTextIfNeeded();
+});
+
+// Pasting (and dropping) text would make the result meaningless.
+["paste", "drop"].forEach((eventName) => {
+    typingInput.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        statusElement.textContent = "Pasting is disabled. Type the passage.";
+    });
+});
+
+// ========================================
+// 8. CONTROLS AND WIRING
 // ========================================
 
 modeButtons.forEach((button) => {
     button.addEventListener("click", () => {
-        modeButtons.forEach((btn) => {
-            btn.classList.remove("active");
+        modeButtons.forEach((other) => {
+            other.classList.remove("active");
+            other.setAttribute("aria-pressed", "false");
         });
 
         button.classList.add("active");
+        button.setAttribute("aria-pressed", "true");
 
         selectedTime = Number(button.dataset.time);
 
@@ -221,14 +315,38 @@ modeButtons.forEach((button) => {
     });
 });
 
-// ========================================
-// RESTART BUTTON
-// ========================================
-
 restartButton.addEventListener("click", resetTest);
 
+// Tab restarts the test from anywhere, the way typing trainers usually do.
+document.addEventListener("keydown", (event) => {
+    if (event.key === "Tab") {
+        event.preventDefault();
+        resetTest();
+    }
+});
+
+// The textarea sits invisibly on top of the passage, so clicking the
+// passage should focus it and the overlay should show when it is not.
+typingArea.addEventListener("click", () => {
+    if (!typingInput.disabled) {
+        typingInput.focus();
+    }
+});
+
+typingInput.addEventListener("focus", () => {
+    typingArea.classList.remove("unfocused");
+});
+
+typingInput.addEventListener("blur", () => {
+    typingArea.classList.add("unfocused");
+});
+
+focusOverlay.addEventListener("click", () => {
+    typingInput.focus();
+});
+
 // ========================================
-// INITIALIZE APPLICATION
+// START THE APPLICATION
 // ========================================
 
 resetTest();

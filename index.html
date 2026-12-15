@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="A simple typing speed test to improve your typing accuracy and speed.">
+    <meta name="description" content="A typing speed test that measures your words per minute, accuracy and most mistyped keys.">
 
     <title>Typing Speed Test</title>
 
@@ -14,7 +13,7 @@
 
     <header class="header">
         <div class="logo">
-            <span class="logo-icon">⌨</span>
+            <span class="logo-icon" aria-hidden="true">⌨</span>
             <h1>Typing<span>Test</span></h1>
         </div>
 
@@ -23,32 +22,32 @@
 
     <main class="container">
 
-        <section class="test-settings">
-            <div class="mode-selector">
-                <button class="mode-btn active" data-time="15">15s</button>
-                <button class="mode-btn" data-time="30">30s</button>
-                <button class="mode-btn" data-time="60">60s</button>
+        <section class="test-settings" aria-label="Test settings">
+            <div class="mode-selector" role="group" aria-label="Test duration">
+                <button class="mode-btn active" data-time="15" aria-pressed="true">15s</button>
+                <button class="mode-btn" data-time="30" aria-pressed="false">30s</button>
+                <button class="mode-btn" data-time="60" aria-pressed="false">60s</button>
             </div>
 
             <button class="restart-btn" id="restart-btn">
-                ↻ Restart
+                <span aria-hidden="true">↻</span> Restart
             </button>
         </section>
 
-        <section class="stats">
+        <section class="stats" aria-label="Live statistics">
             <div class="stat-card">
                 <span class="stat-label">TIME</span>
-                <span class="stat-value" id="timer">15</span>
+                <span class="stat-value" id="timer" aria-live="off">15</span>
             </div>
 
             <div class="stat-card">
                 <span class="stat-label">WPM</span>
-                <span class="stat-value" id="wpm">0</span>
+                <span class="stat-value" id="wpm" aria-live="off">0</span>
             </div>
 
             <div class="stat-card">
                 <span class="stat-label">ACCURACY</span>
-                <span class="stat-value" id="accuracy">100%</span>
+                <span class="stat-value" id="accuracy" aria-live="off">100%</span>
             </div>
         </section>
 
@@ -56,35 +55,46 @@
 
             <div class="typing-heading">
                 <span>START TYPING</span>
-                <span class="typing-hint">Focus on accuracy first.</span>
+                <span class="typing-hint">Tab restarts &middot; pasting is disabled</span>
             </div>
 
-            <div class="passage" id="passage"></div>
+            <!--
+                The textarea is layered invisibly over the passage: the user
+                sees the highlighted passage while the browser handles the
+                actual text input and caret for us.
+            -->
+            <div class="typing-area" id="typing-area">
+                <div class="passage" id="passage" aria-hidden="true"></div>
 
-            <textarea
-                id="typing-input"
-                class="typing-input"
-                placeholder="Click here and start typing..."
-                aria-label="Type the displayed passage here"
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-            ></textarea>
+                <textarea
+                    id="typing-input"
+                    class="typing-input"
+                    aria-label="Type the displayed passage here"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                ></textarea>
+
+                <div class="focus-overlay" id="focus-overlay">
+                    <span>Click here to start typing</span>
+                </div>
+            </div>
 
             <p class="typing-status" id="typing-status" aria-live="polite">
                 Start typing to begin the test.
             </p>
 
-
         </section>
 
         <footer class="footer">
-            <p>Built with HTML, CSS & JavaScript</p>
+            <p>Built with HTML, CSS &amp; JavaScript</p>
             <p>Keep practicing. Keep improving.</p>
         </footer>
 
     </main>
 
+    <script src="js/passages.js"></script>
     <script src="js/script.js"></script>
 </body>
 </html>

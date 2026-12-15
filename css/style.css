@@ -1,11 +1,30 @@
+/* ========================================
+   TYPING SPEED TEST - STYLES
+   ========================================
+   1. Theme tokens and resets
+   2. Layout: header, container, footer
+   3. Controls: mode buttons, restart
+   4. Live statistics
+   5. Typing area: passage, hidden input, cursor
+   6. Responsive rules
+   ======================================== */
+
+/* ========================================
+   1. THEME TOKENS AND RESETS
+   ======================================== */
 
 :root {
     --background: #323437;
     --surface: #2c2e31;
+    --surface-raised: #414347;
     --text: #d1d0c5;
     --muted: #646669;
     --accent: #e2b714;
+    --error: #ca4754;
     --white: #ffffff;
+
+    --radius: 10px;
+    --mono: "SFMono-Regular", "Roboto Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
 }
 
 * {
@@ -18,13 +37,30 @@ body {
     min-height: 100vh;
     background: var(--background);
     color: var(--text);
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     padding: 30px 20px;
+    -webkit-font-smoothing: antialiased;
 }
 
+button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+}
+
+button:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ========================================
+   2. LAYOUT
+   ======================================== */
+
 .header {
-    max-width: 1000px;
-    margin: 30px auto 80px;
+    max-width: 900px;
+    margin: 10px auto 50px;
 }
 
 .logo {
@@ -41,6 +77,7 @@ body {
 .logo h1 {
     font-size: 28px;
     font-weight: 700;
+    letter-spacing: -0.5px;
 }
 
 .logo h1 span {
@@ -58,22 +95,29 @@ body {
     margin: auto;
 }
 
+.footer {
+    margin-top: 60px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 2;
+}
+
+/* ========================================
+   3. CONTROLS
+   ======================================== */
+
 .test-settings {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 35px;
+    gap: 12px;
+    margin-bottom: 30px;
 }
 
 .mode-selector {
     display: flex;
-    gap: 10px;
-}
-
-button {
-    font: inherit;
-    cursor: pointer;
-    border: none;
+    gap: 8px;
 }
 
 .mode-btn,
@@ -81,39 +125,44 @@ button {
     background: var(--surface);
     color: var(--muted);
     padding: 10px 18px;
-    border-radius: 6px;
-    transition: 0.2s ease;
+    border-radius: 8px;
+    transition: color 0.15s ease, background 0.15s ease;
 }
 
 .mode-btn:hover,
 .restart-btn:hover {
     color: var(--white);
+    background: var(--surface-raised);
 }
 
 .mode-btn.active {
     color: var(--accent);
-    background: #414347;
+    background: var(--surface-raised);
 }
+
+/* ========================================
+   4. LIVE STATISTICS
+   ======================================== */
 
 .stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
-    margin-bottom: 45px;
+    gap: 14px;
+    margin-bottom: 30px;
 }
 
 .stat-card {
     background: var(--surface);
-    padding: 22px;
-    border-radius: 8px;
+    padding: 20px 22px;
+    border-radius: var(--radius);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
 }
 
 .stat-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: 2px;
 }
 
@@ -121,68 +170,171 @@ button {
     color: var(--accent);
     font-size: 32px;
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
+
+/* ========================================
+   5. TYPING AREA
+   ======================================== */
 
 .typing-section {
     background: var(--surface);
-    padding: 30px;
-    border-radius: 10px;
+    padding: 28px 30px 24px;
+    border-radius: var(--radius);
 }
 
 .typing-heading {
     display: flex;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 25px;
-    font-size: 12px;
-    letter-spacing: 1px;
+    margin-bottom: 20px;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: var(--text);
 }
 
 .typing-hint {
     color: var(--muted);
     letter-spacing: 0;
+    text-transform: none;
+}
+
+/* The passage and the textarea occupy the same box. */
+.typing-area {
+    position: relative;
+    cursor: text;
 }
 
 .passage {
-    color: #a0a0a0;
-    font-size: 25px;
-    line-height: 1.9;
-    word-spacing: 5px;
+    height: 156px;
+    overflow: hidden;
+    font-family: var(--mono);
+    font-size: 24px;
+    line-height: 52px;
+    color: var(--muted);
+    user-select: none;
+    scroll-behavior: smooth;
 }
 
-.typing-input {
-    width: 100%;
-    min-height: 100px;
-    margin-top: 30px;
-    padding: 15px;
-    resize: vertical;
-    border: 1px solid #414347;
-    border-radius: 6px;
-    background: var(--background);
+.word {
+    display: inline-block;
+    white-space: pre;
+}
+
+.char {
+    position: relative;
+    transition: color 0.05s linear;
+}
+
+.char.correct {
     color: var(--text);
-    font: inherit;
 }
 
-.typing-input:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+.char.incorrect {
+    color: var(--error);
+    background: rgba(202, 71, 84, 0.16);
+    border-radius: 2px;
 }
 
-.footer {
-    margin-top: 70px;
-    text-align: center;
+/* The blinking caret drawn on the character waiting to be typed. */
+.char.current::before {
+    content: "";
+    position: absolute;
+    left: -2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2px;
+    height: 1.4em;
+    background: var(--accent);
+    animation: cursor-blink 1s steps(1) infinite;
+}
+
+@keyframes cursor-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* Invisible input layer: the browser handles typing, we draw the result. */
+.typing-input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    resize: none;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-family: var(--mono);
+    font-size: 24px;
+    line-height: 52px;
+    opacity: 0;
+}
+
+.focus-overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(44, 46, 49, 0.82);
+    backdrop-filter: blur(2px);
+    color: var(--text);
+    font-size: 15px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.typing-area.unfocused .focus-overlay {
+    display: flex;
+}
+
+.typing-status {
+    margin-top: 18px;
     color: var(--muted);
     font-size: 13px;
-    line-height: 2;
+    min-height: 18px;
+}
+
+/* ========================================
+   6. RESPONSIVE RULES
+   ======================================== */
+
+@media (max-width: 760px) {
+    .passage {
+        font-size: 20px;
+        line-height: 42px;
+        height: 126px;
+    }
+
+    .typing-input {
+        font-size: 20px;
+        line-height: 42px;
+    }
 }
 
 @media (max-width: 600px) {
     body {
-        padding: 20px 15px;
+        padding: 20px 14px;
     }
 
     .header {
-        margin-bottom: 50px;
+        margin-bottom: 32px;
+    }
+
+    .test-settings {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .mode-selector {
+        justify-content: space-between;
+    }
+
+    .mode-btn {
+        flex: 1;
     }
 
     .stats {
@@ -190,79 +342,30 @@ button {
     }
 
     .stat-card {
-        padding: 14px 10px;
+        padding: 14px 12px;
     }
 
     .stat-value {
-        font-size: 24px;
-    }
-
-    .passage {
-        font-size: 19px;
+        font-size: 22px;
     }
 
     .typing-section {
-        padding: 20px;
+        padding: 20px 16px;
     }
 
     .typing-heading {
         flex-direction: column;
+        gap: 4px;
     }
-}
 
-
-/* Character feedback */
-
-.char {
-    color: #646669;
-    position: relative;
-}
-
-.char.correct {
-    color: #d1d0c5;
-}
-
-.char.incorrect {
-    color: #ca4754;
-    background: rgba(202, 71, 84, 0.15);
-    border-radius: 2px;
-}
-
-.char.current {
-    border-left: 2px solid var(--accent);
-    animation: cursor-blink 1s infinite;
-}
-
-@keyframes cursor-blink {
-    50% {
-        border-color: transparent;
+    .passage {
+        font-size: 17px;
+        line-height: 36px;
+        height: 108px;
     }
-}
 
-/* Typing input */
-
-.typing-input {
-    display: block;
-    width: 100%;
-    min-height: 100px;
-    margin-top: 30px;
-    resize: vertical;
-    outline: none;
-    border: 1px solid #414347;
-    transition: border-color 0.2s ease;
-}
-
-.typing-input:focus {
-    border-color: var(--accent);
-}
-
-.typing-input:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-.typing-status {
-    margin-top: 15px;
-    color: var(--muted);
-    font-size: 13px;
+    .typing-input {
+        font-size: 17px;
+        line-height: 36px;
+    }
 }
