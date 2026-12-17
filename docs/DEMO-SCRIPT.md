@@ -1,4 +1,4 @@
-# Two-minute demonstration script
+﻿# Two-minute demonstration script
 
 A narrated walkthrough for a screen recording or a live demo.
 Target length: **2 minutes**. Timings are cues, not a stopwatch.
@@ -50,7 +50,7 @@ Before you start:
 
 ### 0:55 – 1:10 — Modes and anti-cheating
 
-> "There are 15, 30 and 60 second modes, and Tab restarts at any time."
+> "There are 15, 30 and 60 second modes, and Escape restarts at any time, while Tab works normally for keyboard navigation."
 
 *Click 30s, then 15s.*
 
@@ -112,8 +112,9 @@ Before you start:
 | 0:00 | Intro | Full page |
 | 0:15 | Timer starts on first keystroke | Pause, then type |
 | 0:35 | Mistake and correction | Type two wrong letters, fix one |
-| 0:55 | Modes, Tab, paste blocked | Click 30s/15s, try Ctrl+V |
+| 0:55 | Themes, modes, Escape restart, paste blocked | Click 30s/15s, try Ctrl+V |
 | 1:10 | Results panel | Let the clock run out |
 | 1:25 | Weak keys | Scroll to chips |
 | 1:35 | History + refresh | Scroll down, hit refresh |
 | 1:55 | Responsive close | Narrow the window |
+

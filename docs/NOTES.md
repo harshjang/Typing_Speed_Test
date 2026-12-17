@@ -82,3 +82,7 @@ wrapped, and every entry is validated field by field before it is displayed.
   class of crashes.
 - **Commit at milestones, not at the end.** Six focused commits made it easy
   to describe what changed, and would have made any of it easy to undo.
+
+## Submission update
+
+The refreshed interface uses the Keystep Studio name, system/light/dark themes, punctuation and number modes, a historical weak-key drill, and basic trend charts and key-error heatmap. Codex was used as an AI coding assistant for reviewing and implementing these changes. The Python 3.14 Playwright suite was available and run; Python 3.12 on this machine has no pip module. No deployment has been verified because GitHub CLI authentication is invalid in the environment. The existing history model was extended with optional mode and weak-key fields so older saved entries remain readable. A future improvement is to identify weak-practice sessions separately so progress comparisons can be more meaningful.

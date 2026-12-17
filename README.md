@@ -1,10 +1,6 @@
-# Typing Speed Test ⌨️
+﻿# Keystep Studio
 
-A Monkeytype-style typing trainer built with plain HTML, CSS and JavaScript.
-A passage appears on screen; as you type, each character turns light or red
-instantly, a countdown runs, and when time is up the app shows your words per
-minute, your accuracy, the keys you missed most often, and a running history
-of your previous attempts.
+Keystep Studio is an original typing practice app built on the existing Typing Speed Test project using plain HTML, CSS and JavaScript. It gives immediate character feedback, timed practice and browser-based progress insights.
 
 No frameworks, no backend, no build step. Open the file and it runs.
 
@@ -36,11 +32,13 @@ No frameworks, no backend, no build step. Open the file and it runs.
 - A blinking caret that follows your position and scrolls the passage for you
 - The countdown starts on your first keystroke, not on page load
 - 15, 30 and 60 second modes
+- Words, punctuation and numbers passage modes
 - The passage extends itself as you approach the end, so a fast typist never
   runs out of words before the clock runs out
 - Pasting and dropping text are blocked
 - Input locks when time expires
-- Restart from the button or by pressing <kbd>Tab</kbd>
+- Restart from the button or with <kbd>Escape</kbd>; Tab remains normal keyboard navigation
+- Dark, light and system appearance themes, with a saved preference
 
 **Statistics**
 - Words per minute, both net and raw
@@ -52,15 +50,17 @@ No frameworks, no backend, no build step. Open the file and it runs.
 - Every wrong keystroke is recorded against the key you were meant to press
 - The five weakest keys are ranked, with `space` shown by name
 - Clear empty states for a clean run and for a test with no keystrokes
+- Weak-key drills generated from actual saved mistakes
 
 **Typing history**
 - Date, mode, WPM and accuracy saved for every finished test
 - Up to twenty attempts, newest first, surviving a page refresh
+- Average and best WPM, average accuracy, WPM and accuracy trends, plus a key error heatmap
 - Corrupted or partial saved data is ignored rather than breaking the page
 - Clear history behind a confirmation dialog
 
 **Interface**
-- Consistent dark theme with a single set of CSS variables
+- Keystep Studio visual identity with CSS design tokens and system, dark and light themes
 - Responsive from 320px phones up to wide desktops
 - Secondary text and error colours meet 4.5:1 contrast
 - Honours `prefers-reduced-motion`
@@ -171,7 +171,11 @@ backspace, and type the right one.
 
 ---
 
-## How localStorage is used
+## Themes and localStorage
+
+The theme choice (`system`, `light` or `dark`) is saved as `typingSpeedTest.theme`. An early inline script resolves the first paint from that choice and the operating system preference to avoid a wrong-theme flash. While System is active, the app listens for OS theme changes.
+
+History is stored in the browser only, under `typingSpeedTest.history`:
 
 Everything stays in your browser. Nothing is uploaded anywhere.
 
@@ -202,8 +206,7 @@ Clearing history removes that one key after a confirmation dialog.
 
 A manual checklist is in [`docs/TESTING.md`](docs/TESTING.md).
 
-The automated suite drives a real browser and covers 62 checks, including the
-statistics formulas, corrupted storage, and layout overflow at five widths:
+The automated suite drives Chromium with Python Playwright and covers typing calculations, storage validation, theme and mode selection, keyboard navigation, and layout at five widths:
 
 ```bash
 pip install playwright
@@ -217,15 +220,15 @@ python tests/browser-test.py   # terminal 2
 
 ## Deployment
 
-**Live link:** _not deployed yet — this will be filled in after deployment._
+**Live link:** Not deployed yet. GitHub CLI authentication is invalid in this environment, so Pages could not be configured or verified. No live URL is claimed.
 
 The project is a static site, so GitHub Pages works without configuration:
 
-1. Push the branch and merge it into `main`.
-2. In the repository, open **Settings → Pages**.
+1. Push `feature/typing-speed-test` to your fork.
+2. In the fork, open **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to *Deploy from a branch*.
 4. Choose branch `main`, folder `/ (root)`, and click **Save**.
-5. Wait for the Pages build, then copy the URL it shows into the line above.
+5. Wait for the Pages build, verify the URL and app behaviour, then replace the status above with that URL.
 
 Netlify or Vercel also work: point them at the repository, leave the build
 command empty and set the publish directory to the repository root.
@@ -235,9 +238,9 @@ command empty and set the publish directory to the repository root.
 ## Future improvements
 
 - A words mode (25, 50, 100 words) alongside the timed modes
-- A chart of WPM over time built from the saved history
-- Per-key accuracy over all attempts, not just the last test
-- Punctuation and numbers as optional difficulty toggles
-- A light theme and a theme switcher
+- Separate weak-key practice attempt tracking for a meaningful improvement score
+- Per-mode analytics comparisons
+- A configurable phrase or language library
 - Sound and haptic feedback toggles
 - Exporting history as a CSV file
+
