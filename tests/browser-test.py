@@ -188,6 +188,7 @@ def run(page):
         {{date: '2026-01-02T10:00:00.000Z', duration: 30, wpm: 55, accuracy: 97.5}},
         {{date: '2026-01-01T10:00:00.000Z', duration: 60, wpm: 40, accuracy: 90}}
     ]))""")
+    page.evaluate("localStorage.setItem('typingSpeedTest.preferences', JSON.stringify({wpmGoal:'99',accuracyGoal:'100',defaultDuration:'60',textSize:'26'}))")
     page.reload()
     check("newest attempt is listed first",
           "55" in page.locator("#history-body tr").first.inner_text())
@@ -242,6 +243,10 @@ def run(page):
     ]))""")
     page.reload()
     summary = page.inner_text("#analytics-summary")
+    check("goal and default-duration controls are removed", page.locator("#goal-wpm, #goal-accuracy, #default-duration").count() == 0)
+    check("text-size preference sits directly below appearance", page.locator(".theme-control").evaluate("el => el.nextElementSibling?.querySelector('#text-size') !== null"))
+    check("legacy text-size preference remains supported", page.locator("#text-size").input_value() == "26")
+    check("legacy preferences do not change the preset timer", page.inner_text("#timer") == "15")
     check("analytics calculates average and best WPM", "50" in summary and "60" in summary, summary)
     check("analytics calculates average accuracy", "95.0%" in summary, summary)
     heat_label = page.evaluate("""() => [...document.querySelectorAll('#keyboard-heatmap .heat-key')].find(key => key.textContent === 'a')?.getAttribute('aria-label')""")
@@ -259,10 +264,25 @@ def run(page):
     page.emulate_media(color_scheme="dark")
     page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
     check("system theme follows OS dark preference", page.locator("html").get_attribute("data-theme") == "dark")
+    system_dark_surface = page.locator("body").evaluate("element => getComputedStyle(element).backgroundColor")
+    page.select_option("#theme-select", "dark")
+    manual_dark_surface = page.locator("body").evaluate("element => getComputedStyle(element).backgroundColor")
+    check("adaptive dark palette differs from manual dark", system_dark_surface != manual_dark_surface, (system_dark_surface, manual_dark_surface))
+    page.select_option("#theme-select", "system")
 
     page.evaluate("""() => { Storage.prototype.setItem = () => { throw new Error('storage blocked'); }; }""")
     storage_result = page.evaluate("() => writeStorage('blocked-test', 'value')")
     check("localStorage write failures are handled", storage_result is False)
+
+    page.select_option("#history-sort", "wpm")
+    check("history sorts by WPM", "60" in page.locator("#history-body tr").first.inner_text())
+    page.select_option("#history-mode", "words")
+    check("history filters by mode", all("words" in row.lower() for row in page.locator("#history-body tr").all_inner_texts()))
+    page.select_option("#history-duration", "15")
+    check("history filters by duration", all("15s" in row for row in page.locator("#history-body tr").all_inner_texts()))
+    page.select_option("#history-mode", "all")
+    page.select_option("#history-duration", "all")
+    page.select_option("#history-sort", "date")
     page.evaluate(f"() => localStorage.removeItem('{HISTORY_KEY}')")
     page.reload()
 
@@ -313,14 +333,18 @@ def run(page):
     page.evaluate("() => { startTimestamp = Date.now() - 30000; selectedTime = 45; return wordsPerMinute(100); }")
     check("custom-duration WPM uses real elapsed time", page.evaluate("() => wordsPerMinute(100)") == 40)
     check("logo asset loads", page.locator(".logo-icon").evaluate("image => image.complete && image.naturalWidth > 0"))
-    page.locator("#goal-wpm").fill("72")
-    page.locator("#goal-wpm").dispatch_event("change")
-    check("session goals persist", "72" in page.evaluate("localStorage.getItem('typingSpeedTest.preferences')"))
+    check("favicon asset is configured", page.locator('link[rel="icon"]').get_attribute("href") == "assets/keystep-mark.svg")
     page.select_option("#text-size", "26")
     check("text size preference applies", page.locator("#passage").evaluate("element => getComputedStyle(element).fontSize") == "26px")
+    check("text size preference persists", "26" in page.evaluate("localStorage.getItem('typingSpeedTest.preferences')"))
     with page.expect_download() as download_info:
         page.click("#export-history")
     check("CSV export downloads a file", download_info.value.suggested_filename == "keystep-history.csv")
+    page.evaluate("document.getElementById('results').hidden = false; drawSessionChart([])")
+    empty_chart = page.evaluate("() => ({plotHidden: document.getElementById('session-chart').hidden, messageHidden: document.getElementById('session-chart-empty').hidden})")
+    check("results chart shows compact empty state for insufficient samples", empty_chart == {"plotHidden": True, "messageHidden": False}, empty_chart)
+    page.evaluate("drawSessionChart([20, 30, 25])")
+    check("results chart renders sampled WPM and axes", not page.locator("#session-chart").is_hidden() and "samples across" in page.get_attribute("#session-chart", "aria-label"))
 
     for seconds in ("30", "60"):
         page.click(f'.mode-btn[data-time="{seconds}"]')

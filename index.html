@@ -30,8 +30,11 @@
         <p class="tagline">Find your rhythm. Build your flow.</p>
         <label class="theme-control" for="theme-select">Appearance
             <select id="theme-select" aria-label="Color theme">
-                <option value="system">System · follows device</option><option value="dark">Dark</option><option value="light">Light</option>
+            <option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option>
             </select>
+        </label>
+        <label class="text-size-control" for="text-size">Typing text
+            <select id="text-size"><option value="18">Compact</option><option value="22">Comfortable</option><option value="26">Large</option></select>
         </label>
     </header>
 
@@ -60,13 +63,6 @@
             <button class="restart-btn" id="restart-btn">
                 <span aria-hidden="true">↻</span> Restart
             </button>
-        </section>
-
-        <section class="preferences" aria-label="Practice preferences">
-            <label>WPM goal <input id="goal-wpm" type="number" min="0" max="300" step="1" placeholder="Off"></label>
-            <label>Accuracy goal <input id="goal-accuracy" type="number" min="0" max="100" step="1" placeholder="Off"></label>
-            <label>Text size <select id="text-size"><option value="18">Compact</option><option value="22">Comfortable</option><option value="26">Large</option></select></label>
-            <label>Default time <select id="default-duration"><option value="15">15s</option><option value="30">30s</option><option value="60">60s</option><option value="custom">Custom</option></select></label>
         </section>
 
         <section class="stats" aria-label="Live statistics">
@@ -126,12 +122,27 @@
 
         </section>
 
+        <section class="results" id="results" aria-label="Test results" hidden>
+            <div class="results-header"><h2 class="results-title">Session report</h2><p id="personal-record"></p></div>
+            <div class="results-layout">
+                <div class="performance-lead"><div><span class="result-label">WORDS PER MINUTE</span><strong id="result-wpm">0</strong></div><div><span class="result-label">ACCURACY</span><strong id="result-accuracy">0%</strong></div></div>
+                <div class="result-support"><span>Raw <b id="result-raw">0</b> WPM</span><span>Correct / missed <b id="result-characters">0 / 0</b></span><span>Duration <b id="result-duration">0s</b></span><span title="Consistency compares variation in sampled WPM; at least three samples are required.">Consistency <b id="consistency-result" aria-label="Consistency unavailable until three samples">—</b></span></div>
+                <div class="result-consistency"><h3>Typing pace</h3><svg id="session-chart" role="img" aria-label="WPM samples from this session"></svg><p id="session-chart-empty" hidden>Not enough pace samples for a chart. Keep practicing to build a longer result.</p></div>
+            </div>
+
+            <div class="weak-keys-block">
+                <h3 class="weak-keys-title">Focus keys</h3>
+                <ul class="weak-keys" id="weak-keys" hidden></ul>
+                <p class="weak-keys-empty" id="weak-keys-empty" hidden></p>
+            </div>
+        </section>
+
         <section class="analytics" aria-label="Typing analytics">
             <h2>Practice analytics</h2>
             <div class="analytics-summary" id="analytics-summary"></div>
             <div class="chart-grid">
-                <div><h3>WPM trend</h3><svg id="wpm-chart" role="img" aria-label="WPM trend chart"></svg></div>
-                <div><h3>Accuracy trend</h3><svg id="accuracy-chart" role="img" aria-label="Accuracy trend chart"></svg></div>
+                <div><h3>WPM trend</h3><svg id="wpm-chart" role="img" aria-label="WPM trend chart"></svg><p class="chart-empty" id="wpm-chart-empty" hidden>Complete two tests to see your trend.</p></div>
+                <div><h3>Accuracy trend</h3><svg id="accuracy-chart" role="img" aria-label="Accuracy trend chart"></svg><p class="chart-empty" id="accuracy-chart-empty" hidden>Complete two tests to see your trend.</p></div>
             </div>
             <h3>Keyboard accuracy</h3>
             <div id="keyboard-heatmap" class="keyboard-heatmap" aria-label="Keyboard error frequency"></div>
@@ -154,45 +165,7 @@
             <p class="history-empty" id="history-empty" hidden>No tests saved yet. Finish a test and your result will appear here.</p>
         </section>
 
-        <section class="results" id="results" aria-label="Test results" hidden>
-            <h2 class="results-title">Your result</h2>
 
-            <div class="results-grid">
-                <div class="result-card result-card--primary">
-                    <span class="result-label">WPM</span>
-                    <span class="result-value" id="result-wpm">0</span>
-                </div>
-
-                <div class="result-card result-card--primary">
-                    <span class="result-label">ACCURACY</span>
-                    <span class="result-value" id="result-accuracy">0%</span>
-                </div>
-
-                <div class="result-card">
-                    <span class="result-label">RAW WPM</span>
-                    <span class="result-value" id="result-raw">0</span>
-                </div>
-
-                <div class="result-card">
-                    <span class="result-label">CORRECT / WRONG</span>
-                    <span class="result-value" id="result-characters">0 / 0</span>
-                </div>
-
-                <div class="result-card">
-                    <span class="result-label">TIME</span>
-                    <span class="result-value" id="result-duration">0s</span>
-                </div>
-                <div class="result-card"><span class="result-label">CONSISTENCY</span><span class="result-value" id="consistency-result">—</span></div>
-                <div class="result-card"><span class="result-label">PERSONAL RECORD</span><span class="result-value" id="personal-best-result">—</span></div>
-            </div>
-            <div class="result-consistency"><h3>Typing pace across the session</h3><svg id="session-chart" role="img" aria-label="WPM samples from this session"></svg><p>Consistency compares the variation in sampled WPM. Higher values mean steadier pace; fewer than three samples are not scored.</p></div>
-
-            <div class="weak-keys-block">
-                <h3 class="weak-keys-title">Keys you missed most</h3>
-                <ul class="weak-keys" id="weak-keys" hidden></ul>
-                <p class="weak-keys-empty" id="weak-keys-empty" hidden></p>
-            </div>
-        </section>
 
 
         <footer class="footer">

@@ -55,10 +55,7 @@ const historyModeFilter = document.getElementById("history-mode");
 const historyDurationFilter = document.getElementById("history-duration");
 const historySortSelect = document.getElementById("history-sort");
 const exportHistoryButton = document.getElementById("export-history");
-const goalWpmInput = document.getElementById("goal-wpm");
-const goalAccuracyInput = document.getElementById("goal-accuracy");
 const textSizeSelect = document.getElementById("text-size");
-const defaultDurationSelect = document.getElementById("default-duration");
 let selectedContentMode = "words";
 let practiceSession = false;
 
@@ -91,6 +88,7 @@ let previousInputLength = 0;
 // e.g. { "e": 3, " ": 1 }. Used for the weak key summary.
 let mistypedKeys = {};
 let wpmSamples = [];
+let lastWpmSampleSecond = 0;
 
 // ========================================
 // 3. PASSAGE BUILDING AND RENDERING
@@ -251,7 +249,11 @@ function startTimer() {
     timerInterval = setInterval(() => {
         timerDisplay.textContent = formatTime(Math.ceil(remainingSeconds()));
         updateLiveStatistics();
-        if (testStarted && !testFinished) wpmSamples.push(wordsPerMinute(correctCharacterCount()));
+        const elapsedWholeSecond = Math.floor(elapsedSeconds());
+        if (testStarted && !testFinished && elapsedWholeSecond > lastWpmSampleSecond) {
+            wpmSamples.push(wordsPerMinute(correctCharacterCount()));
+            lastWpmSampleSecond = elapsedWholeSecond;
+        }
 
         if (remainingSeconds() <= 0) {
             finishTest();
@@ -368,10 +370,14 @@ function showResults() {
         correctCharacters + " / " + (totalKeystrokes - correctKeystrokes);
     resultDuration.textContent = Math.round(seconds) + "s";
     const consistency = typingConsistency(wpmSamples);
-    document.getElementById("consistency-result").textContent = consistency === null ? "Not enough data" : consistency.toFixed(0) + "%";
+    const consistencyResult = document.getElementById("consistency-result");
+    consistencyResult.textContent = consistency === null ? "—" : consistency.toFixed(0) + "%";
+    consistencyResult.setAttribute("aria-label", consistency === null ? "Unavailable: at least three samples are required" : "Consistency " + consistency.toFixed(0) + " percent");
+    drawSessionChart(wpmSamples);
     const history = loadHistory();
     const previousBest = Math.max(0, ...history.filter((entry) => (entry.mode || "words") === selectedContentMode && entry.duration === selectedTime).map((entry) => entry.wpm));
-    document.getElementById("personal-best-result").textContent = wordsPerMinute(correctCharacters) > previousBest ? "New personal best!" : "Best: " + previousBest + " WPM";
+    const currentWpm = wordsPerMinute(correctCharacters);
+    document.getElementById("personal-record").textContent = currentWpm > 0 && currentWpm > previousBest ? "New personal best · " + currentWpm + " WPM" : previousBest > 0 ? "Personal best · " + previousBest + " WPM" : "No personal best yet";
 
     renderWeakKeys();
 
@@ -398,6 +404,22 @@ function typingConsistency(samples) {
     if (!mean) return null;
     const variance = samples.reduce((sum, value) => sum + (value - mean) ** 2, 0) / samples.length;
     return Math.max(0, Math.min(100, 100 * (1 - Math.sqrt(variance) / mean)));
+}
+
+function drawSessionChart(samples) {
+    const svg = document.getElementById("session-chart");
+    const empty = document.getElementById("session-chart-empty");
+    svg.replaceChildren();
+    if (samples.length < 3) { svg.hidden = true; empty.hidden = false; return; }
+    svg.hidden = false; empty.hidden = true; svg.setAttribute("viewBox", "0 0 420 150");
+    svg.setAttribute("aria-label", "Words per minute samples across the test: " + samples.join(", "));
+    const max = Math.max(...samples, 1), min = Math.min(...samples, 0), range = Math.max(max - min, 1), ns = "http://www.w3.org/2000/svg";
+    const addLabel = (x, y, text, anchor = "middle") => { const node=document.createElementNS(ns,"text"); node.setAttribute("x",x); node.setAttribute("y",y); node.setAttribute("text-anchor",anchor); node.setAttribute("fill","var(--muted)"); node.setAttribute("font-size","11"); node.textContent=text; svg.appendChild(node); };
+    const axis=document.createElementNS(ns,"path"); axis.setAttribute("d","M42 12 V118 H408"); axis.setAttribute("fill","none"); axis.setAttribute("stroke","var(--chart-axis)"); svg.appendChild(axis);
+    addLabel(36,18,String(max),"end"); addLabel(36,118,String(min),"end"); addLabel(42,140,"Start","start"); addLabel(408,140,"Finish","end"); addLabel(12,72,"WPM");
+    const points=samples.map((value,index)=>`${42+index*366/(samples.length-1)},${112-(value-min)/range*88}`).join(" ");
+    const line=document.createElementNS(ns,"polyline"); line.setAttribute("points",points); line.setAttribute("fill","none"); line.setAttribute("stroke","var(--accent)"); line.setAttribute("stroke-width","3"); line.setAttribute("stroke-linecap","round"); line.setAttribute("stroke-linejoin","round");
+    const title=document.createElementNS(ns,"title"); title.textContent="Sampled WPM: "+samples.join(", "); line.appendChild(title); svg.appendChild(line);
 }
 
 // ========================================
@@ -678,8 +700,7 @@ function finishTest() {
     typingArea.classList.add("finished");
 
     timerDisplay.textContent = "0";
-    const wpmGoal = Number(goalWpmInput.value), accuracyGoal = Number(goalAccuracyInput.value);
-    statusElement.textContent = "Test complete. " + (wpmGoal && Number(resultWpm.textContent) >= wpmGoal ? "WPM goal reached. " : "") + (accuracyGoal && accuracyPercentage() >= accuracyGoal ? "Accuracy goal reached. " : "") + "Press Escape to try again.";
+    statusElement.textContent = "Test complete. Press Escape to try again.";
 
     updateCharacterFeedback();
     updateLiveStatistics();
@@ -698,6 +719,7 @@ function resetTest() {
     previousInputLength = 0;
     mistypedKeys = {};
     wpmSamples = [];
+    lastWpmSampleSecond = 0;
 
     resultsSection.hidden = true;
 
@@ -808,16 +830,13 @@ function loadPreferences() {
     catch (_) { return {}; }
 }
 function savePreferences() {
-    writeStorage(SETTINGS_KEY, JSON.stringify({ wpmGoal: goalWpmInput.value, accuracyGoal: goalAccuracyInput.value, textSize: textSizeSelect.value, defaultDuration: defaultDurationSelect.value }));
+    writeStorage(SETTINGS_KEY, JSON.stringify({ textSize: textSizeSelect.value }));
 }
 const preferences = loadPreferences();
-goalWpmInput.value = preferences.wpmGoal || "";
-goalAccuracyInput.value = preferences.accuracyGoal || "";
 textSizeSelect.value = ["18", "22", "26"].includes(preferences.textSize) ? preferences.textSize : "22";
-defaultDurationSelect.value = ["15", "30", "60", "custom"].includes(preferences.defaultDuration) ? preferences.defaultDuration : "15";
 function applyTextSize() { passageElement.style.fontSize = textSizeSelect.value + "px"; typingInput.style.fontSize = textSizeSelect.value + "px"; }
 applyTextSize();
-[goalWpmInput, goalAccuracyInput, textSizeSelect, defaultDurationSelect].forEach((control) => control.addEventListener("change", () => { savePreferences(); if (control === textSizeSelect) applyTextSize(); }));
+textSizeSelect.addEventListener("change", () => { savePreferences(); applyTextSize(); });
 
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && event.target !== themeSelect) {
@@ -878,7 +897,9 @@ function renderAnalytics() {
 }
 function drawTrend(id, values, label) {
     const svg = document.getElementById(id); svg.replaceChildren(); svg.setAttribute("viewBox", "0 0 300 90");
-    if (!values.length) { svg.setAttribute("aria-label", label + " trend: no test history yet"); return; }
+    const empty = document.getElementById(id + "-empty");
+    if (values.length < 2) { svg.hidden = true; empty.hidden = false; svg.setAttribute("aria-label", label + " trend unavailable until two results are saved"); return; }
+    svg.hidden = false; empty.hidden = true;
     svg.setAttribute("aria-label", label + " trend across " + values.length + " recent tests: " + values.join(", "));
     const max = Math.max(...values, 1), points = values.map((value, index) => (values.length === 1 ? 150 : 10 + index * 280 / (values.length - 1)) + "," + (80 - value / max * 65)).join(" ");
     const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline"); line.setAttribute("points", points); line.setAttribute("fill", "none"); line.setAttribute("stroke", "var(--accent)"); line.setAttribute("stroke-width", "3"); svg.appendChild(line);
@@ -916,18 +937,7 @@ focusOverlay.addEventListener("click", () => {
 // START THE APPLICATION
 // ========================================
 
-const initialDuration = defaultDurationSelect.value;
-if (initialDuration === "custom") {
-    const lastCustom = Number(readStorage("typingSpeedTest.customDuration"));
-    if (Number.isInteger(lastCustom) && lastCustom >= 5 && lastCustom <= 600) selectedTime = lastCustom;
-    document.querySelector('.mode-btn[data-time="custom"]').classList.add("active");
-    document.querySelector('.mode-btn[data-time="15"]').classList.remove("active");
-    customDurationPanel.hidden = false;
-    customDurationInput.value = selectedTime;
-} else {
-    selectedTime = Number(initialDuration);
-    modeButtons.forEach((button) => { const active = button.dataset.time === initialDuration; button.classList.toggle("active", active); button.setAttribute("aria-pressed", String(active)); });
-}
+modeButtons.forEach((button) => { const active = button.dataset.time === "15"; button.classList.toggle("active", active); button.setAttribute("aria-pressed", String(active)); });
 resetTest();
 renderHistory();
 renderAnalytics();
