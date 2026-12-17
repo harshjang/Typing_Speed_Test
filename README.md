@@ -40,6 +40,14 @@ No frameworks, no backend, no build step. Open the file and it runs.
 
 <img src="assets/screenshots/mobile.png" width="320" alt="Mobile view">
 
+**Local profiles and management**
+
+![Saved profile selector](assets/screenshots/profiles.png)
+
+![Accessible profile management dialog](assets/screenshots/profile-management.png)
+
+![Profile controls on mobile](assets/screenshots/profiles-mobile.png)
+
 ---
 
 ## Features
@@ -84,6 +92,9 @@ No frameworks, no backend, no build step. Open the file and it runs.
 
 **Interface**
 - Keystep Studio visual identity with CSS design tokens and system, dark and light themes
+- Optional local profiles with separate history, analytics, appearance and custom timer preferences
+- Guest mode for temporary practice; guest tests are discarded and never enter saved profile history
+- Accessible profile creation, switching, renaming and confirmed deletion
 - Responsive from 320px phones up to wide desktops
 - Secondary text and error colours meet 4.5:1 contrast
 - Honours `prefers-reduced-motion`
@@ -195,34 +206,17 @@ backspace, and type the right one.
 
 ---
 
-## Themes and localStorage
+## Profiles, themes and local storage
 
-The theme choice (`system`, `light` or `dark`) is saved as `typingSpeedTest.theme`. An early inline script resolves the first paint from that choice and the operating system preference to avoid a wrong-theme flash. While System is active, the app listens for OS theme changes.
+Profiles are optional and stored only in this browser on this device. No account, backend, email or password is used. Profiles are not a security boundary: anyone with access to this browser profile can use them. Data does not sync to another browser or device.
 
-History is stored in the browser only, under `typingSpeedTest.history`:
+The first launch migrates valid legacy history and preferences into a “Personal” profile. Legacy keys are retained as a recovery copy; obsolete goal and default-time preferences are ignored. The versioned `keystep.localProfiles.v1` record stores per-profile data, including history, theme, typing text size and custom duration. Each profile’s analytics, personal records, trends and weak-key statistics are derived from only its own history. Guest mode uses in-memory state and discards it when leaving Guest or reloading; the previous saved profile is restored on reopen.
 
-Everything stays in your browser. Nothing is uploaded anywhere.
+An early inline script resolves the selected profile’s saved theme before rendering to avoid a wrong-theme flash. System mode responds to the operating system’s light/dark preference. Results from completed regular-profile tests are saved to that profile only. Clearing history, filtering, sorting and CSV export also operate on the active profile.
 
-- **Key:** `typingSpeedTest.history`
-- **Value:** a JSON array of up to 20 entries, newest first
+Storage can be blocked or full. The app handles read/write failures and reports when it cannot save. It also listens for profile-store changes in other tabs and merges newly completed history entries by result id. Browser storage has no atomic transaction or cross-device sync, so simultaneous writes to the same profile from multiple tabs can still race.
 
-```json
-[
-  { "date": "2026-12-15T17:11:04.512Z", "duration": 15, "wpm": 54, "accuracy": 97.6 }
-]
-```
-
-One entry is written each time a test finishes. Because stored data can be
-edited by hand, left over from an older version, or unavailable entirely
-(private browsing, blocked cookies), the app:
-
-- wraps every read and write, so a refused storage call cannot break the page
-- ignores the stored value if it is not valid JSON or not an array
-- validates every entry and silently drops the ones that fail
-- caps the list at 20 entries
-- tells you in the status line if a result could not be saved
-
-Clearing history removes that one key after a confirmation dialog.
+Stored records are user-editable and should not be considered private or trusted. Different browser profiles and devices naturally have separate local data.
 
 ---
 
@@ -230,7 +224,7 @@ Clearing history removes that one key after a confirmation dialog.
 
 A manual checklist is in [`docs/TESTING.md`](docs/TESTING.md).
 
-The automated suite drives Chromium with Python Playwright and covers typing calculations, storage validation, theme and mode selection, custom durations, keyboard navigation, and layout from 320px through 1920px:
+The automated suite drives Chromium with Python Playwright and covers typing calculations, storage migration, profile lifecycle and isolation, themes, modes, custom durations, keyboard navigation, cross-tab refresh, and layouts from 320px through 1920px:
 
 ```bash
 pip install playwright
@@ -244,27 +238,23 @@ py -3.14 tests/browser-test.py   # terminal 2; use an installed Python with Play
 
 ## Deployment
 
-**Live link:** Not deployed yet. GitHub CLI authentication is invalid in this environment, so Pages could not be configured or verified. No live URL is claimed.
+**Live link:** Not yet verified. No production URL is claimed.
 
-The project is a static site, so GitHub Pages works without configuration:
+The project is static HTML/CSS/JavaScript. To configure the requested Vercel deployment after signing into Vercel:
 
-1. Push `feature/typing-speed-test` to your fork.
-2. In the fork, open **Settings → Pages**.
-3. Under **Build and deployment**, set **Source** to *Deploy from a branch*.
-4. Choose branch `main`, folder `/ (root)`, and click **Save**.
-5. Wait for the Pages build, verify the URL and app behaviour, then replace the status above with that URL.
+1. Import `harshjang/Typing_Speed_Test` from GitHub.
+2. Set the production branch to `feature/typing-speed-test`.
+3. Select the repository root, framework preset **Other**, and leave the build command empty. The root directory is the static output.
+4. Deploy, then verify the profile system, persistence, assets and responsive layout at the assigned production URL before publishing it here.
 
-Netlify or Vercel also work: point them at the repository, leave the build
-command empty and set the publish directory to the repository root.
+Keep any existing GitHub Pages configuration intact. The repository is at <https://github.com/harshjang/Typing_Speed_Test> on branch [`feature/typing-speed-test`](https://github.com/harshjang/Typing_Speed_Test/tree/feature/typing-speed-test).
 
 ---
 
 ## Future improvements
 
 - A words mode (25, 50, 100 words) alongside the timed modes
-- Separate weak-key practice attempt tracking for a meaningful improvement score
 - Per-mode analytics comparisons
 - A configurable phrase or language library
 - Sound and haptic feedback toggles
-- Exporting history as a CSV file
 

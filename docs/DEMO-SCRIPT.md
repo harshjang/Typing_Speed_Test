@@ -11,13 +11,24 @@ Prepare three short test records first so the analytics and weak-key practice ar
 | 1:00–1:15 | Show WPM and accuracy, then results | “The results include net and raw WPM, accuracy, personal best for this mode and duration, and pace consistency when there are enough samples.” |
 | 1:15–1:32 | Focus practice and heatmap | “Past mistakes identify focus keys. Practice uses those actual characters, and normalized error rates compare completed practice sessions.” |
 | 1:32–1:48 | Analytics and history controls; export CSV | “The dashboard summarizes performance and trends. I can filter and sort local history or download it as CSV.” |
-| 1:48–2:00 | Resize to phone width | “Preferences and history stay in this browser. The layout also adapts to phone screens, and Tab remains normal keyboard navigation.” |
+| 1:48–2:00 | Profile selector, then phone width | “I can keep separate local profiles or use Guest for an unsaved run. Profiles stay on this browser, and the controls adapt to phone screens.” |
 
 ## Recording checklist
 
 - [ ] Have a few real attempts in history and at least two focus-practice sessions if you want to show progress comparisons.
+- [ ] Create a second profile with a short name so switching can be shown briefly; switch back before the typing demonstration.
+- [ ] Mention that Guest results are temporary and local profiles do not provide password protection or syncing.
 - [ ] Check the selected theme and timer before recording.
 - [ ] Close unrelated tabs and notifications; verify the browser zoom is 100%.
 - [ ] Record at a readable desktop size, then show the responsive phone layout.
 - [ ] Keep the recording near two minutes and review the exported file before sharing.
 - [ ] Do not describe localhost as the production deployment. Add the Vercel URL after it has been authenticated and verified.
+
+## Code explanation guide
+
+- `index.html` contains the accessible profile selector and native modal dialog.
+- `js/script.js` assigns stable random ids to profiles and scopes history, theme, text size and custom duration under the active id. Results retain the id of the profile that started the test.
+- The first run copies the legacy history and preferences into a versioned profile record. It leaves the old keys untouched as a recovery copy.
+- Guest values remain in memory; selecting a saved profile or reloading discards them.
+- The browser `storage` event refreshes other open tabs. `localStorage` does not provide transactions, so truly simultaneous writes can still race.
+- Profiles organize data on this device; they are not authentication, private storage or synchronization.

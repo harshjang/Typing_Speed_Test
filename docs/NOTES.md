@@ -47,6 +47,14 @@ Storage can be unavailable entirely (private mode, blocked cookies) and the
 stored value can be anything, since users can edit it. Every read and write is
 wrapped, and every entry is validated field by field before it is displayed.
 
+**Adding local profiles without changing the typing engine.**
+The profile layer was added beneath the existing storage helpers. First launch
+copies legacy history and supported preferences into a versioned Personal
+profile, while leaving old keys in place as a recovery copy. During regression
+work, a history merge treated an empty list as a request to merge, so Clear
+history retained rows. The storage path now treats an explicit empty list as
+a replacement and still merges non-empty result saves by id.
+
 ## Bugs found and fixed
 
 | # | Bug | Fix |
@@ -62,6 +70,7 @@ wrapped, and every entry is validated field by field before it is displayed.
 | 9 | `style.css` declared `.typing-input` twice with conflicting rules | Reorganised the stylesheet into numbered sections with one rule per concern |
 | 10 | Nothing stopped a stale timer when a new test started from the mode buttons | `resetTest()` clears the interval before anything else |
 | 11 | A mistyped character past the end of the passage recorded `undefined` as a key | Guard `recordMistypedKey` against a missing expected character |
+| 12 | Clearing history could re-merge existing rows after profile storage was introduced | Treat an explicit empty history list as a clear; retain id-based merging for result saves |
 
 ## Lessons learned
 
@@ -71,8 +80,8 @@ wrapped, and every entry is validated field by field before it is displayed.
 - **Test the states, not the happy path.** Every real bug above lives in a
   state the happy path never visits: a finished test, an empty history, a
   corrupted key, a tab in the background, a fast typist.
-- **Automated browser tests are worth the setup for UI work.** Sixty-two
-  checks run in a couple of minutes and catch regressions that are easy to
+- **Automated browser tests are worth the setup for UI work.** The expanded
+  suite covers typing, migration and profile isolation, and catches regressions that are easy to
   miss by hand, like the layout overflowing at 320px.
 - **Separate meaning from appearance in CSS variables.** `--muted` was doing
   two unrelated jobs — interface text and dim passage text — which is why
@@ -85,4 +94,4 @@ wrapped, and every entry is validated field by field before it is displayed.
 
 ## Submission update
 
-The refreshed interface uses the Keystep Studio name, system/light/dark themes, punctuation and number modes, a historical weak-key drill, and basic trend charts and key-error heatmap. Codex was used as an AI coding assistant for reviewing and implementing these changes. The Python 3.14 Playwright suite was available and run; Python 3.12 on this machine has no pip module. No deployment has been verified because GitHub CLI authentication is invalid in the environment. The existing history model was extended with optional mode and weak-key fields so older saved entries remain readable. A future improvement is to identify weak-practice sessions separately so progress comparisons can be more meaningful.
+The refreshed application includes Keystep Studio branding, System, Light and Dark themes, custom durations, punctuation and number modes, weak-key practice, analytics, history export and optional local profiles. Codex was used as an AI coding assistant for implementation and debugging; review the source and run the browser checks before presenting the project. Python 3.14 with Playwright was available for the regression suite. Profiles are local data partitions, not authentication or private storage; browser storage has no cross-device sync and no atomic transactions across tabs. Vercel deployment still requires an authenticated account connection and must not be described as live until its production URL is verified.

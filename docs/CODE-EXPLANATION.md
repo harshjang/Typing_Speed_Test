@@ -17,10 +17,18 @@ Use this guide to explain the project in your own words. Read the linked source 
 
 ## Local data and analytics
 
-- Theme, duration and practice preferences use dedicated `localStorage` keys. History keeps up to twenty result records and reads older records with optional newer fields.
+- A versioned `keystep.localProfiles.v1` record contains independent history, theme, text-size and custom-duration values for each profile id. Existing legacy values are copied into the first profile without deleting the originals.
+- Guest mode uses an in-memory storage adapter. It can run tests, but reload or switching away discards the guest history.
+- Each test captures its owner profile id when it begins; the completed result cannot be written under a different active profile.
+- History keeps up to twenty result records and reads older records with optional newer fields.
 - Session pace samples feed the session chart. Consistency is `max(0, 100 × (1 − standard deviation / mean))`; fewer than three samples or a zero mean are reported as insufficient data.
 - Weak-key rates compare recorded misses with keystrokes, rather than comparing raw miss counts across sessions.
 - History filters and CSV export operate on the locally stored records; no backend is involved.
+- The `storage` event refreshes the current profile when a different tab updates it. Since localStorage has no atomic transactions, simultaneous same-profile writes may still race.
+
+## Profiles and boundaries
+
+Profiles are convenient local data partitions, not login or privacy controls. They are available to anyone who can access the same browser profile and do not synchronize across devices. The active saved profile id is remembered; Guest itself is not remembered, so a reload returns to the last saved profile.
 
 ## What to explain honestly
 

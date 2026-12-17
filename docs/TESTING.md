@@ -69,6 +69,24 @@ Tick a row only after you have actually seen the behaviour.
 | 38 | In DevTools, set `typingSpeedTest.history` to `not json` and refresh | Page loads normally, empty history message |
 | 39 | Set it to `[{"wpm": 5}]` and refresh | The invalid entry is ignored, no console errors |
 
+## Local profiles
+
+| Check | Expected |
+|---|---|
+| First launch with legacy history and preferences | A Personal profile is created with migrated history, theme, text size and custom duration; legacy keys remain intact |
+| Create a second profile | It has a distinct id and starts with independent empty history and default preferences |
+| Change theme, text size, timer and history in each profile | Switching restores each profile's own values and derived analytics |
+| Create a profile with empty, duplicate, control-character or overlong name | Save is prevented with an accessible explanation |
+| Rename and delete a profile | Rename works; deletion requires confirmation and leaves another profile active |
+| Start typing, choose another profile, cancel confirmation | Current profile and unfinished input remain unchanged |
+| Start typing, choose another profile, confirm | Timer stops and unfinished input is discarded |
+| Switch to Guest and finish a run | Temporary session results are visible but do not modify a saved profile |
+| Reload while Guest is active | The last saved profile reopens |
+| Update history in another open tab | The active tab refreshes its saved history and derived views |
+| Block localStorage writes | The page remains usable and reports that changes could not be saved |
+
+These checks are automated in the profile-specific section of `tests/browser-test.py` as well as available for manual verification.
+
 ## Passages
 
 | # | Check | Expected |
