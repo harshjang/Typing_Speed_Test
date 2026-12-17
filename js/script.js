@@ -41,6 +41,14 @@ const historyBody = document.getElementById("history-body");
 const historyTable = document.getElementById("history-table");
 const historyEmpty = document.getElementById("history-empty");
 const clearHistoryButton = document.getElementById("clear-history-btn");
+const themeSelect = document.getElementById("theme-select");
+const contentModeButtons = document.querySelectorAll(".content-mode");
+const practiceButton = document.getElementById("practice-btn");
+const practiceSummary = document.getElementById("practice-summary");
+const analyticsSummary = document.getElementById("analytics-summary");
+const keyboardHeatmap = document.getElementById("keyboard-heatmap");
+let selectedContentMode = "words";
+let practiceSession = false;
 
 // ========================================
 // 2. STATE
@@ -80,19 +88,18 @@ let mistypedKeys = {};
  * With only one passage available it simply returns that passage.
  */
 function pickPassage() {
-    if (PASSAGES.length === 1) {
-        return PASSAGES[0];
-    }
+    const pool = selectedContentMode === "numbers" ? NUMBER_PASSAGES : selectedContentMode === "punctuation" ? PUNCTUATION_PASSAGES : PASSAGES;
+    if (pool.length === 1) return pool[0];
 
     let index = lastPassageIndex;
 
     while (index === lastPassageIndex) {
-        index = Math.floor(Math.random() * PASSAGES.length);
+        index = Math.floor(Math.random() * pool.length);
     }
 
     lastPassageIndex = index;
 
-    return PASSAGES[index];
+    return pool[index];
 }
 
 /** Starts a fresh target text from a single random passage. */
@@ -348,10 +355,15 @@ function showResults() {
         date: new Date().toISOString(),
         duration: selectedTime,
         wpm: wordsPerMinute(correctCharacters),
-        accuracy: accuracyPercentage()
+        accuracy: accuracyPercentage(),
+        mode: practiceSession ? "weak-practice" : selectedContentMode,
+        weakKeys: { ...mistypedKeys },
+        keystrokes: totalKeystrokes,
+        practice: practiceSession
     });
 
     renderHistory();
+    renderAnalytics();
 
     resultsSection.hidden = false;
 }
@@ -440,6 +452,7 @@ function renderWeakKeys() {
 // blocked cookies) or hold data written by an older version of the app.
 
 const HISTORY_KEY = "typingSpeedTest.history";
+const THEME_KEY = "typingSpeedTest.theme";
 const MAX_HISTORY_ENTRIES = 20;
 
 /** Reads a key from localStorage, returning null if storage is unusable. */
@@ -474,7 +487,10 @@ function isValidEntry(entry) {
         entry.wpm >= 0 &&
         Number.isFinite(entry.accuracy) &&
         entry.accuracy >= 0 &&
-        entry.accuracy <= 100
+        entry.accuracy <= 100 &&
+        (entry.weakKeys === undefined || (entry.weakKeys && typeof entry.weakKeys === "object" && !Array.isArray(entry.weakKeys))) &&
+        (entry.keystrokes === undefined || (Number.isFinite(entry.keystrokes) && entry.keystrokes >= 0)) &&
+        (entry.practice === undefined || typeof entry.practice === "boolean")
     );
 }
 
@@ -558,7 +574,7 @@ function renderHistory() {
 
         const cells = [
             formatDate(entry.date),
-            entry.duration + "s",
+            entry.duration + "s · " + (entry.mode || "words"),
             String(entry.wpm),
             entry.accuracy.toFixed(1) + "%"
         ];
@@ -596,6 +612,7 @@ function clearHistory() {
     }
 
     renderHistory();
+    renderAnalytics();
 }
 
 // ========================================
@@ -625,7 +642,7 @@ function finishTest() {
     typingArea.classList.add("finished");
 
     timerDisplay.textContent = "0";
-    statusElement.textContent = "Test complete. Press Tab to try again.";
+    statusElement.textContent = "Test complete. Press Escape to try again.";
 
     updateCharacterFeedback();
     updateLiveStatistics();
@@ -714,12 +731,76 @@ restartButton.addEventListener("click", resetTest);
 
 clearHistoryButton.addEventListener("click", clearHistory);
 
-// Tab restarts the test from anywhere, the way typing trainers usually do.
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Tab") {
+    if (event.key === "Escape" && event.target !== themeSelect) {
         event.preventDefault();
         resetTest();
     }
+});
+
+function setTheme(choice) {
+    const resolved = choice === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : choice;
+    document.documentElement.dataset.theme = resolved;
+    themeSelect.value = choice;
+    writeStorage(THEME_KEY, choice);
+}
+themeSelect.addEventListener("change", () => setTheme(themeSelect.value));
+const colorScheme = matchMedia("(prefers-color-scheme: light)");
+colorScheme.addEventListener?.("change", () => { if (themeSelect.value === "system") setTheme("system"); });
+const savedTheme = readStorage(THEME_KEY);
+setTheme(["system", "light", "dark"].includes(savedTheme) ? savedTheme : "system");
+
+contentModeButtons.forEach((button) => button.addEventListener("click", () => {
+    selectedContentMode = button.dataset.mode;
+    contentModeButtons.forEach((item) => { item.classList.toggle("active", item === button); item.setAttribute("aria-pressed", String(item === button)); });
+    practiceSession = false; resetTest();
+}));
+
+function historicalWeakKeys() {
+    const totals = {};
+    loadHistory().forEach((entry) => Object.entries(entry.weakKeys || {}).forEach(([key, count]) => {
+        if (Number.isFinite(count) && count > 0) totals[key] = (totals[key] || 0) + count;
+    }));
+    return totals;
+}
+function renderAnalytics() {
+    const history = loadHistory().slice().reverse();
+    const avg = (key) => history.length ? history.reduce((sum, entry) => sum + entry[key], 0) / history.length : 0;
+    const best = history.reduce((value, entry) => Math.max(value, entry.wpm), 0);
+    analyticsSummary.innerHTML = "<span>Average WPM <b>" + Math.round(avg("wpm")) + "</b></span><span>Best WPM <b>" + best + "</b></span><span>Average accuracy <b>" + (history.length ? avg("accuracy").toFixed(1) : "0.0") + "%</b></span>";
+    drawTrend("wpm-chart", history.map((entry) => entry.wpm), "WPM");
+    drawTrend("accuracy-chart", history.map((entry) => entry.accuracy), "accuracy");
+    const errors = historicalWeakKeys(); keyboardHeatmap.innerHTML = "";
+    "qwertyuiopasdfghjklzxcvbnm".split("").forEach((key) => {
+        const count = errors[key] || 0, chip = document.createElement("span");
+        chip.className = "heat-key"; chip.textContent = key; chip.title = key + ": " + count + " recorded errors"; chip.setAttribute("aria-label", key + ": " + count + " recorded errors");
+        chip.style.setProperty("--error-level", Math.min(count / 8, 1)); keyboardHeatmap.appendChild(chip);
+    });
+    const ranked = Object.entries(errors).sort((a,b) => b[1]-a[1]).slice(0, 5);
+    practiceButton.disabled = !ranked.length;
+    const practiceRuns = history.filter((entry) => entry.practice && entry.keystrokes > 0);
+    let progress = "Complete two weak-key sessions to see whether your error rate is improving.";
+    if (practiceRuns.length >= 2) {
+        const rates = practiceRuns.map((entry) => Object.values(entry.weakKeys || {}).reduce((sum, value) => sum + value, 0) / entry.keystrokes * 100);
+        const change = rates[rates.length - 1] - rates[rates.length - 2];
+        progress = change < 0 ? "Your weak-key error rate is improving (" + Math.abs(change).toFixed(1) + " points lower)." : change > 0 ? "Your weak-key error rate rose by " + change.toFixed(1) + " points; keep practicing." : "Your last two weak-key sessions had the same error rate.";
+    }
+    practiceSummary.textContent = ranked.length ? "Your focus keys: " + ranked.map(([key]) => keyLabel(key)).join(", ") + ". " + progress : "Complete a few tests to find your focus keys.";
+}
+function drawTrend(id, values, label) {
+    const svg = document.getElementById(id); svg.replaceChildren(); svg.setAttribute("viewBox", "0 0 300 90");
+    if (!values.length) { svg.setAttribute("aria-label", label + " trend: no test history yet"); return; }
+    svg.setAttribute("aria-label", label + " trend across " + values.length + " recent tests: " + values.join(", "));
+    const max = Math.max(...values, 1), points = values.map((value, index) => (values.length === 1 ? 150 : 10 + index * 280 / (values.length - 1)) + "," + (80 - value / max * 65)).join(" ");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline"); line.setAttribute("points", points); line.setAttribute("fill", "none"); line.setAttribute("stroke", "var(--accent)"); line.setAttribute("stroke-width", "3"); svg.appendChild(line);
+}
+practiceButton.addEventListener("click", () => {
+    const weak = Object.entries(historicalWeakKeys()).sort((a,b) => b[1]-a[1]).slice(0, 5).map(([key]) => key.toLowerCase());
+    if (!weak.length) return;
+    practiceSession = true; selectedContentMode = "words";
+    const seed = weak.join(""); resetTest();
+    targetText = Array.from({length: 40}, (_, i) => seed[i % seed.length]).join(""); renderPassage(); updateCharacterFeedback();
+    statusElement.textContent = "Weak key practice: focus on " + weak.map(keyLabel).join(", ") + "."; typingInput.focus();
 });
 
 // The textarea sits invisibly on top of the passage, so clicking the
@@ -748,3 +829,4 @@ focusOverlay.addEventListener("click", () => {
 
 resetTest();
 renderHistory();
+renderAnalytics();

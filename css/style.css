@@ -633,3 +633,75 @@ textarea:focus-visible {
         font-size: 19px;
     }
 }
+
+/* Keystep Studio identity and selectable palettes */
+:root {
+    color-scheme: dark;
+    --background: #111b1c;
+    --surface: #1a2929;
+    --surface-raised: #29403e;
+    --text: #e6f2e9;
+    --muted: #aac0b5;
+    --passage-pending: #81988c;
+    --accent: #b7f36b;
+    --error: #ff817d;
+    --white: #ffffff;
+    --radius: 16px;
+}
+:root[data-theme="light"] {
+    color-scheme: light;
+    --background: #f2f5ee;
+    --surface: #ffffff;
+    --surface-raised: #e1ebdf;
+    --text: #20312b;
+    --muted: #4b6559;
+    --passage-pending: #62776b;
+    --accent: #386f28;
+    --error: #b32632;
+    --white: #ffffff;
+}
+body { font-family: "Aptos", "Segoe UI", sans-serif; padding-top: 28px; }
+.header { position: relative; border-bottom: 1px solid var(--surface-raised); padding-bottom: 22px; margin-bottom: 34px; }
+.logo-icon { display: grid; place-items: center; width: 42px; height: 42px; color: var(--background); background: var(--accent); border-radius: 14px 14px 14px 4px; font-size: 30px; font-weight: 800; }
+.logo h1 { font-size: 26px; letter-spacing: -1px; }
+.logo h1 span { color: var(--muted); font-weight: 500; }
+.tagline { margin-left: 54px; margin-top: 2px; }
+.theme-control { position: absolute; right: 0; top: 4px; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.theme-control select { background: var(--surface); color: var(--text); border: 1px solid var(--surface-raised); border-radius: 8px; padding: 8px 10px; font: inherit; }
+.mode-btn, .restart-btn, .content-mode, #practice-btn { background: var(--surface); color: var(--muted); padding: 10px 16px; border-radius: 999px; transition: background .18s, color .18s, transform .18s; }
+.mode-btn:hover, .restart-btn:hover, .content-mode:hover, #practice-btn:hover:not(:disabled) { color: var(--text); transform: translateY(-1px); }
+.mode-btn.active, .content-mode.active { color: var(--background); background: var(--accent); font-weight: 700; }
+.test-settings { flex-wrap: wrap; }
+.stats { gap: 12px; }
+.stat-card, .typing-section, .results, .history, .analytics, .weak-practice { border: 1px solid color-mix(in srgb, var(--surface-raised) 72%, transparent); box-shadow: 0 12px 30px rgba(0,0,0,.08); }
+.stat-card { border-radius: 14px; }
+.typing-section { border-radius: 20px; padding: 30px 32px; }
+.typing-heading { align-items: baseline; }
+.typing-title, .history-title, .results-title, .weak-keys-title { letter-spacing: .08em; }
+.char.incorrect { background: color-mix(in srgb, var(--error) 18%, transparent); }
+.focus-overlay { background: color-mix(in srgb, var(--surface) 88%, transparent); }
+.analytics, .weak-practice { background: var(--surface); border-radius: var(--radius); padding: 24px 28px; margin-top: 24px; }
+.analytics h2, .weak-practice h2 { font-size: 17px; margin-bottom: 14px; }
+.analytics h3 { font-size: 13px; color: var(--muted); margin: 14px 0 8px; }
+.analytics-summary { display:flex; flex-wrap:wrap; gap:12px; }
+.analytics-summary span { background:var(--background); padding:10px 14px; border-radius:10px; color:var(--muted); font-size:13px; }
+.analytics-summary b { color:var(--accent); margin-left:7px; }
+.chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.chart-grid svg { width:100%; min-height:65px; }
+.keyboard-heatmap { display:grid; grid-template-columns:repeat(10,minmax(20px,1fr)); gap:5px; max-width:440px; }
+.heat-key { text-align:center; padding:7px 2px; border-radius:5px; background:color-mix(in srgb, var(--error) calc(var(--error-level) * 75%), var(--background)); font:14px var(--mono); color:var(--text); }
+.weak-practice { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.weak-practice p { color:var(--muted); font-size:13px; }
+#practice-btn { background:var(--accent); color:var(--background); font-weight:700; }
+#practice-btn:disabled { opacity:.55; cursor:not-allowed; }
+@media (max-width:600px) {
+    .test-settings > .mode-selector { width:100%; min-width:0; flex-wrap:wrap; }
+    .test-settings > .mode-selector .content-mode { flex:1 1 auto; padding-inline:10px; font-size:13px; }
+    .test-settings > .mode-selector .mode-btn { min-width:0; }
+    .restart-btn { width:100%; }
+    .theme-control { position:static; margin-top:14px; }
+    .tagline { margin-left:0; }
+    .chart-grid { grid-template-columns:1fr; gap:4px; }
+    .weak-practice { align-items:flex-start; flex-direction:column; }
+    .analytics, .weak-practice { padding:20px 16px; }
+}

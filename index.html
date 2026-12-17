@@ -7,22 +7,40 @@
 
     <title>Typing Speed Test</title>
 
+    <script>
+        (() => {
+            try {
+                const saved = localStorage.getItem("typingSpeedTest.theme");
+                document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            } catch (_) { document.documentElement.dataset.theme = "dark"; }
+        })();
+    </script>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
     <header class="header">
         <div class="logo">
-            <span class="logo-icon" aria-hidden="true">⌨</span>
-            <h1>Typing<span>Test</span></h1>
+            <span class="logo-icon" aria-hidden="true">⌁</span>
+            <h1>Keystep<span> Studio</span></h1>
         </div>
 
-        <p class="tagline">Test your speed. Improve your accuracy.</p>
+        <p class="tagline">Find your rhythm. Build your flow.</p>
+        <label class="theme-control" for="theme-select">Appearance
+            <select id="theme-select" aria-label="Color theme">
+                <option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option>
+            </select>
+        </label>
     </header>
 
     <main class="container">
 
         <section class="test-settings" aria-label="Test settings">
+            <div class="mode-selector" role="group" aria-label="Typing content mode">
+                <button class="content-mode active" data-mode="words" aria-pressed="true">Words</button>
+                <button class="content-mode" data-mode="punctuation" aria-pressed="false">Punctuation</button>
+                <button class="content-mode" data-mode="numbers" aria-pressed="false">Numbers</button>
+            </div>
             <div class="mode-selector" role="group" aria-label="Test duration">
                 <button class="mode-btn active" data-time="15" aria-pressed="true">15s</button>
                 <button class="mode-btn" data-time="30" aria-pressed="false">30s</button>
@@ -57,7 +75,7 @@
                 <h2 class="typing-title">Start typing</h2>
                 <span class="typing-hint" id="typing-hint">
                     The timer starts on your first keystroke &middot;
-                    Tab restarts &middot; pasting is disabled
+                    Escape restarts &middot; pasting is disabled
                 </span>
             </div>
 
@@ -89,6 +107,22 @@
                 Start typing to begin the test.
             </p>
 
+        </section>
+
+        <section class="analytics" aria-label="Typing analytics">
+            <h2>Practice analytics</h2>
+            <div class="analytics-summary" id="analytics-summary"></div>
+            <div class="chart-grid">
+                <div><h3>WPM trend</h3><svg id="wpm-chart" role="img" aria-label="WPM trend chart"></svg></div>
+                <div><h3>Accuracy trend</h3><svg id="accuracy-chart" role="img" aria-label="Accuracy trend chart"></svg></div>
+            </div>
+            <h3>Keyboard accuracy</h3>
+            <div id="keyboard-heatmap" class="keyboard-heatmap" aria-label="Keyboard error frequency"></div>
+        </section>
+
+        <section class="weak-practice" aria-label="Weak key practice">
+            <div><h2>Focus practice</h2><p id="practice-summary">Complete a few tests to find your focus keys.</p></div>
+            <button id="practice-btn" disabled>Practice weak keys</button>
         </section>
 
         <section class="results" id="results" aria-label="Test results" hidden>

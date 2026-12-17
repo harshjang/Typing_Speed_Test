@@ -26,3 +26,15 @@ const PASSAGES = [
 
     "Short practice sessions beat long ones. Ten focused minutes a day will teach your hands more than a single tired hour, because skill is built by repetition and not by exhaustion."
 ];
+
+const PUNCTUATION_PASSAGES = [
+    "Wait, really? Yes! Try: pause, read, and type; then begin again.",
+    "At 8:15, Maya said, \"Ready?\" I replied, \"Almost... now!\"",
+    "Keep a steady pace: commas, quotes, dashes—and the occasional question mark?"
+];
+
+const NUMBER_PASSAGES = [
+    "Room 204 opens at 9:30. Bring 2 notebooks, 3 pens, and 1 good idea.",
+    "The 2026 plan has 12 steps; finish 4 today, then review the next 8.",
+    "Route 66 runs 2,448 miles, with speed limits from 35 to 75 mph."
+];
