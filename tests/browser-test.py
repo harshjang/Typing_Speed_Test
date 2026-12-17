@@ -234,12 +234,65 @@ def run(page):
     check("confirming clears storage",
           page.evaluate(f"() => localStorage.getItem('{HISTORY_KEY}')") is None)
 
+    page.evaluate(f"""() => localStorage.setItem('{HISTORY_KEY}', JSON.stringify([
+        {{date: '2026-01-04T10:00:00Z', duration: 30, wpm: 60, accuracy: 98, weakKeys: {{a: 1}}, practice: true, keystrokes: 20}},
+        {{date: '2026-01-03T10:00:00Z', duration: 15, wpm: 40, accuracy: 92, weakKeys: {{e: 2}}, practice: true, keystrokes: 20}},
+        {{date: '2026-01-02T10:00:00Z', duration: 30, wpm: 60, accuracy: 98, weakKeys: {{a: 3}}}},
+        {{date: '2026-01-01T10:00:00Z', duration: 15, wpm: 40, accuracy: 92, weakKeys: {{e: 2}}}}
+    ]))""")
+    page.reload()
+    summary = page.inner_text("#analytics-summary")
+    check("analytics calculates average and best WPM", "50" in summary and "60" in summary, summary)
+    check("analytics calculates average accuracy", "95.0%" in summary, summary)
+    heat_label = page.evaluate("""() => [...document.querySelectorAll('#keyboard-heatmap .heat-key')].find(key => key.textContent === 'a')?.getAttribute('aria-label')""")
+    check("heatmap reflects saved mistake counts", "4 recorded errors" in heat_label, heat_label)
+    check("weak practice enables when mistake history exists", not page.is_disabled("#practice-btn"))
+    check("weak practice progress uses saved sessions", "improving" in page.inner_text("#practice-summary"))
+    page.click("#practice-btn")
+    check("weak practice passage uses historical weak keys",
+          set(page.evaluate("targetText")).issubset(set("ae")) and len(page.evaluate("targetText")) == 40)
+
+    page.select_option("#theme-select", "system")
+    page.emulate_media(color_scheme="light")
+    page.wait_for_function("document.documentElement.dataset.theme === 'light'")
+    check("system theme follows OS light preference", page.locator("html").get_attribute("data-theme") == "light")
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    check("system theme follows OS dark preference", page.locator("html").get_attribute("data-theme") == "dark")
+
+    page.evaluate("""() => { Storage.prototype.setItem = () => { throw new Error('storage blocked'); }; }""")
+    storage_result = page.evaluate("() => writeStorage('blocked-test', 'value')")
+    check("localStorage write failures are handled", storage_result is False)
+    page.evaluate(f"() => localStorage.removeItem('{HISTORY_KEY}')")
+    page.reload()
+
     # ------------------------------------------------------------------
-    # Modes, restart shortcut, long tests
+    # Modes, accessible restart shortcut, long tests
     # ------------------------------------------------------------------
     page.keyboard.press("Tab")
-    check("Tab restarts the test", page.inner_text("#timer") == "15")
-    check("Tab clears the typed text", page.input_value("#typing-input") == "")
+    check("Tab keeps normal keyboard navigation", page.inner_text("#timer") == "15")
+    page.keyboard.press("Escape")
+    check("Escape restarts the test", page.input_value("#typing-input") == "")
+    page.locator("#typing-input").focus()
+    page.keyboard.type("abc")
+    page.keyboard.press("Escape")
+    check("Escape restarts while typing textarea has focus", page.input_value("#typing-input") == "")
+
+    page.select_option("#theme-select", "light")
+    check("light theme applies", page.locator("html").get_attribute("data-theme") == "light")
+    check("theme preference persists", page.evaluate("localStorage.getItem('typingSpeedTest.theme')") == "light")
+    page.select_option("#theme-select", "dark")
+    check("dark theme applies", page.locator("html").get_attribute("data-theme") == "dark")
+    page.select_option("#theme-select", "system")
+    check("system preference is selectable", page.locator("#theme-select").input_value() == "system")
+
+    page.click('.content-mode[data-mode="punctuation"]')
+    check("punctuation mode includes punctuation", any(char in page.evaluate("targetText") for char in ",!?;:\""))
+    page.click('.content-mode[data-mode="numbers"]')
+    check("number mode includes digits", any(char.isdigit() for char in page.evaluate("targetText")))
+    page.click('.content-mode[data-mode="words"]')
+    check("weak practice starts disabled with empty history", page.is_disabled("#practice-btn"))
+    check("heatmap renders accessible keys", page.locator("#keyboard-heatmap .heat-key").count() == 26)
 
     for seconds in ("30", "60"):
         page.click(f'.mode-btn[data-time="{seconds}"]')
