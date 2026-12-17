@@ -509,6 +509,8 @@ function renderWeakKeys() {
 const HISTORY_KEY = "typingSpeedTest.history";
 const THEME_KEY = "typingSpeedTest.theme";
 const SETTINGS_KEY = "typingSpeedTest.preferences";
+const THEME_OPTIONS = ["system", "light", "dark"];
+const DEFAULT_THEME = "system";
 const MAX_HISTORY_ENTRIES = 20;
 
 /** Reads a key from localStorage, returning null if storage is unusable. */
@@ -542,7 +544,7 @@ function writeStorage(key, value) {
 }
 
 function applyThemeChoice(choice) {
-    const selected = ["system", "light", "dark"].includes(choice) ? choice : "system";
+    const selected = THEME_OPTIONS.includes(choice) ? choice : DEFAULT_THEME;
     const resolved = selected === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : selected;
     document.documentElement.dataset.theme = resolved;
     document.documentElement.dataset.themeChoice = selected;
@@ -888,7 +890,7 @@ themeSelect.addEventListener("change", () => setTheme(themeSelect.value));
 const colorScheme = matchMedia("(prefers-color-scheme: light)");
 colorScheme.addEventListener?.("change", () => { if (themeSelect.value === "system") setTheme("system"); });
 const savedTheme = readStorage(THEME_KEY);
-setTheme(["system", "light", "dark"].includes(savedTheme) ? savedTheme : "system");
+setTheme(THEME_OPTIONS.includes(savedTheme) ? savedTheme : DEFAULT_THEME);
 
 contentModeButtons.forEach((button) => button.addEventListener("click", () => {
     selectedContentMode = button.dataset.mode;
