@@ -62,7 +62,7 @@ textarea:focus-visible {
    ======================================== */
 
 .header {
-    max-width: 900px;
+    max-width: 1120px;
     margin: 10px auto 50px;
 }
 
@@ -94,7 +94,7 @@ textarea:focus-visible {
 }
 
 .container {
-    max-width: 900px;
+    max-width: 1120px;
     margin: auto;
 }
 
@@ -733,4 +733,19 @@ body { font-family: "Aptos", "Segoe UI", sans-serif; padding-top: 28px; }
     .chart-grid { grid-template-columns:1fr; gap:4px; }
     .weak-practice { align-items:flex-start; flex-direction:column; }
     .analytics, .weak-practice { padding:20px 16px; }
+    .preferences { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .preferences input, .preferences select { width:100%; min-width:0; }
+    .history-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .history-tools label select { width:100%; min-width:0; }
 }
+
+.preferences, .history-tools { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:18px 0; }
+.preferences label, .history-tools label { display:grid; gap:5px; color:var(--muted); font-size:12px; }
+.preferences input, .preferences select, .history-tools select { min-height:40px; min-width:100px; padding:8px 10px; color:var(--text); background:var(--surface); border:1px solid var(--surface-raised); border-radius:8px; font:inherit; }
+#export-history { min-height:40px; padding:8px 14px; border-radius:8px; background:var(--surface-raised); color:var(--text); font:inherit; }
+.result-consistency { margin-top:20px; padding:16px; border-radius:12px; background:var(--background); }
+.result-consistency h3 { font-size:14px; }
+.result-consistency svg { width:100%; height:85px; }
+.result-consistency p { color:var(--muted); font-size:12px; }
+.stat-card { min-height:118px; }
+button, select, input { touch-action:manipulation; }

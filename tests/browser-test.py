@@ -305,11 +305,22 @@ def run(page):
         page.click("#apply-duration")
         check("custom duration applies " + seconds, page.inner_text("#timer") == display, page.inner_text("#timer"))
         check("custom duration persists", page.evaluate("localStorage.getItem('typingSpeedTest.customDuration')") == seconds)
+        if seconds == "5":
+            page.evaluate("() => { startTimestamp = Date.now() - 5000; finishTest(); }")
+            check("custom duration is recorded in history", "5s" in page.locator("#history-body tr").first.inner_text())
     page.locator("#custom-seconds").fill("45")
     page.click("#apply-duration")
     page.evaluate("() => { startTimestamp = Date.now() - 30000; selectedTime = 45; return wordsPerMinute(100); }")
     check("custom-duration WPM uses real elapsed time", page.evaluate("() => wordsPerMinute(100)") == 40)
     check("logo asset loads", page.locator(".logo-icon").evaluate("image => image.complete && image.naturalWidth > 0"))
+    page.locator("#goal-wpm").fill("72")
+    page.locator("#goal-wpm").dispatch_event("change")
+    check("session goals persist", "72" in page.evaluate("localStorage.getItem('typingSpeedTest.preferences')"))
+    page.select_option("#text-size", "26")
+    check("text size preference applies", page.locator("#passage").evaluate("element => getComputedStyle(element).fontSize") == "26px")
+    with page.expect_download() as download_info:
+        page.click("#export-history")
+    check("CSV export downloads a file", download_info.value.suggested_filename == "keystep-history.csv")
 
     for seconds in ("30", "60"):
         page.click(f'.mode-btn[data-time="{seconds}"]')
