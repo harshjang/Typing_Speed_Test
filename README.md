@@ -28,6 +28,10 @@ No frameworks, no backend, no build step. Open the file and it runs.
 
 ![Custom timer selected](assets/screenshots/custom-timer.png)
 
+**Completed session report**
+
+![Compact typing session report with sampled pace and focus keys](assets/screenshots/results.png)
+
 **Full page with results, weak keys and history**
 
 ![Desktop view](assets/screenshots/desktop.png)
@@ -54,8 +58,7 @@ No frameworks, no backend, no build step. Open the file and it runs.
 - Restart from the button or with <kbd>Escape</kbd>; Tab remains normal keyboard navigation
 - Dark, light and system appearance themes, with a saved preference
 - Integrated custom timer from 5 to 600 seconds; longer values display as minutes and seconds
-- Optional WPM and accuracy goals, saved on this device
-- Persistent default duration and passage text-size preferences
+- Persistent typing passage text-size preference
 
 **Statistics**
 - Words per minute, both net and raw
