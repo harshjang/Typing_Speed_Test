@@ -23,6 +23,8 @@ Use this guide to explain the project in your own words. Read the linked source 
 - History keeps up to twenty result records and reads older records with optional newer fields.
 - Session pace samples feed the session chart. Consistency is `max(0, 100 × (1 − standard deviation / mean))`; fewer than three samples or a zero mean are reported as insufficient data.
 - Weak-key rates compare recorded misses with keystrokes, rather than comparing raw miss counts across sessions.
+- `renderAnalytics()` builds the keyboard heatmap in three standard QWERTY rows from the active profile's mistakes; CSS places it before the two trend plots and stacks the layout at smaller widths.
+- The SVG mark in `assets/keystep-mark.svg` is a single teal rhythm line used as both the navigation mark and favicon.
 - History filters and CSV export operate on the locally stored records; no backend is involved.
 - The `storage` event refreshes the current profile when a different tab updates it. Since localStorage has no atomic transactions, simultaneous same-profile writes may still race.
 

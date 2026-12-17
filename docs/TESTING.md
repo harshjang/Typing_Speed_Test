@@ -104,6 +104,17 @@ These checks are automated in the profile-specific section of `tests/browser-tes
 | 45 | Tab through the controls with the keyboard | A visible yellow focus outline appears on each |
 | 46 | Enable "reduce motion" in your OS | The caret stops blinking, no fades |
 
+## Final layout review
+
+| Check | Expected |
+|---|---|
+| Desktop header | Typing text and Appearance selectors share a row, with Typing text on the left |
+| Desktop Practice analytics | Keyboard accuracy, WPM trend and Accuracy trend appear left to right |
+| Keyboard heatmap | Three staggered rows read `QWERTYUIOP`, `ASDFGHJKL`, then `ZXCVBNM` |
+| Empty trend history | A short message is shown without a blank chart plot area |
+| Tablet and phone widths | Analytics changes to two columns and then one; no keys or controls are clipped |
+| Logo and favicon | Both use the teal rhythm mark without the removed yellow-green stroke |
+
 ## Final sweep
 
 | # | Check | Expected |

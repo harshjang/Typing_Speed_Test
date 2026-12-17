@@ -10,7 +10,7 @@ Prepare three short test records first so the analytics and weak-key practice ar
 | 0:45–1:00 | Type accurately, then make and correct a typo | “Correct and incorrect characters are marked as I type. Fixing a typo improves the final text and speed, while the original mistake still counts against keystroke accuracy.” |
 | 1:00–1:15 | Show WPM and accuracy, then results | “The results include net and raw WPM, accuracy, personal best for this mode and duration, and pace consistency when there are enough samples.” |
 | 1:15–1:32 | Focus practice and heatmap | “Past mistakes identify focus keys. Practice uses those actual characters, and normalized error rates compare completed practice sessions.” |
-| 1:32–1:48 | Analytics and history controls; export CSV | “The dashboard summarizes performance and trends. I can filter and sort local history or download it as CSV.” |
+| 1:32–1:48 | QWERTY heatmap beside WPM and accuracy trends; history controls | “Practice analytics puts my most-mistyped keys before the WPM and accuracy trends. I can also filter local history or export it as CSV.” |
 | 1:48–2:00 | Profile selector, then phone width | “I can keep separate local profiles or use Guest for an unsaved run. Profiles stay on this browser, and the controls adapt to phone screens.” |
 
 ## Recording checklist

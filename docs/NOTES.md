@@ -55,6 +55,13 @@ work, a history merge treated an empty list as a request to merge, so Clear
 history retained rows. The storage path now treats an explicit empty list as
 a replacement and still merges non-empty result saves by id.
 
+**Keeping analytics useful at every width.**
+The heatmap was previously rendered as one flat list, so CSS could not keep
+the home and bottom key rows aligned with a real keyboard. Rendering three
+QWERTY row groups made the order explicit and allowed the analytics section
+to move from a three-column desktop layout to two columns and then one column.
+The trend SVGs now leave the layout when their empty-state message is shown.
+
 ## Bugs found and fixed
 
 | # | Bug | Fix |
@@ -94,4 +101,4 @@ a replacement and still merges non-empty result saves by id.
 
 ## Submission update
 
-The refreshed application includes Keystep Studio branding, System, Light and Dark themes, custom durations, punctuation and number modes, weak-key practice, analytics, history export and optional local profiles. Codex was used as an AI coding assistant for implementation and debugging; review the source and run the browser checks before presenting the project. Python 3.14 with Playwright was available for the regression suite. Profiles are local data partitions, not authentication or private storage; browser storage has no cross-device sync and no atomic transactions across tabs. Vercel deployment still requires an authenticated account connection and must not be described as live until its production URL is verified.
+The final visual pass aligns the display controls in the header, uses a teal rhythm mark, and groups the QWERTY heatmap with both trends. The final browser suite run reported 167 checks passed and zero failures; JavaScript syntax and whitespace checks passed too. Codex was used as an AI coding assistant for implementation and debugging; review the source and run the browser checks before presenting the project. Python 3.14 with Playwright is used for the regression suite. Profiles are local data partitions, not authentication or private storage; browser storage has no cross-device sync and no atomic transactions across tabs. Vercel deployment still requires an authenticated account connection and must not be described as live until its production URL is verified.

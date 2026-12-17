@@ -48,6 +48,8 @@ No frameworks, no backend, no build step. Open the file and it runs.
 
 ![Profile controls on mobile](assets/screenshots/profiles-mobile.png)
 
+The analytics and history values visible in these screenshots are isolated browser-test fixtures, not a user's personal records.
+
 ---
 
 ## Features
@@ -84,6 +86,7 @@ No frameworks, no backend, no build step. Open the file and it runs.
 - Date, mode, WPM and accuracy saved for every finished test
 - Up to twenty attempts, newest first, surviving a page refresh
 - Average and best WPM, average accuracy, WPM and accuracy trends, plus a key error heatmap
+- Practice analytics presents the QWERTY heatmap before WPM and accuracy trends in a responsive row
 - Session pace samples and a consistency score when enough samples exist
 - Personal best marker for the current mode and duration
 - Filter and sort history, then export it as CSV
@@ -233,6 +236,9 @@ playwright install chromium
 python -m http.server 8899       # terminal 1, from the project root
 py -3.14 tests/browser-test.py   # terminal 2; use an installed Python with Playwright
 ```
+
+Final UI pass verification: **167 Playwright checks passed, 0 failed**;
+`node --check js/script.js` and `git diff --check` also passed.
 
 ---
 
