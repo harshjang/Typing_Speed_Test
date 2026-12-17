@@ -11,13 +11,11 @@ Prepare three short test records first so the analytics and weak-key practice ar
 | 1:00–1:15 | Show WPM and accuracy, then results | “The results include net and raw WPM, accuracy, personal best for this mode and duration, and pace consistency when there are enough samples.” |
 | 1:15–1:32 | Focus practice and heatmap | “Past mistakes identify focus keys. Practice uses those actual characters, and normalized error rates compare completed practice sessions.” |
 | 1:32–1:48 | QWERTY heatmap beside WPM and accuracy trends; history controls | “Practice analytics puts my most-mistyped keys before the WPM and accuracy trends. I can also filter local history or export it as CSV.” |
-| 1:48–2:00 | Profile selector, then phone width | “I can keep separate local profiles or use Guest for an unsaved run. Profiles stay on this browser, and the controls adapt to phone screens.” |
+| 1:48–2:00 | Switch Appearance to System, then show phone width | “System follows the device setting, while Light and Dark remain available. History and preferences stay in this browser, and the layout adapts to a phone.” |
 
 ## Recording checklist
 
 - [ ] Have a few real attempts in history and at least two focus-practice sessions if you want to show progress comparisons.
-- [ ] Create a second profile with a short name so switching can be shown briefly; switch back before the typing demonstration.
-- [ ] Mention that Guest results are temporary and local profiles do not provide password protection or syncing.
 - [ ] Check the selected theme and timer before recording.
 - [ ] Close unrelated tabs and notifications; verify the browser zoom is 100%.
 - [ ] Record at a readable desktop size, then show the responsive phone layout.
@@ -26,9 +24,8 @@ Prepare three short test records first so the analytics and weak-key practice ar
 
 ## Code explanation guide
 
-- `index.html` contains the accessible profile selector and native modal dialog.
-- `js/script.js` assigns stable random ids to profiles and scopes history, theme, text size and custom duration under the active id. Results retain the id of the profile that started the test.
-- The first run copies the legacy history and preferences into a versioned profile record. It leaves the old keys untouched as a recovery copy.
-- Guest values remain in memory; selecting a saved profile or reloading discards them.
+- `index.html` contains the semantic test controls and runs the one-time storage migration before the theme is painted.
+- `js/script.js` stores completed tests, appearance and typing text size in single-user `localStorage` keys.
+- The migration imports the last selected regular user's saved values from the former versioned record. It keeps that record untouched as a recovery archive instead of merging histories.
 - The browser `storage` event refreshes other open tabs. `localStorage` does not provide transactions, so truly simultaneous writes can still race.
-- Profiles organize data on this device; they are not authentication, private storage or synchronization.
+- Saved data belongs to this browser profile and device; it is not authentication, private storage or synchronization.

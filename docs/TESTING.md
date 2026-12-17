@@ -69,23 +69,22 @@ Tick a row only after you have actually seen the behaviour.
 | 38 | In DevTools, set `typingSpeedTest.history` to `not json` and refresh | Page loads normally, empty history message |
 | 39 | Set it to `[{"wpm": 5}]` and refresh | The invalid entry is ignored, no console errors |
 
-## Local profiles
+## Single-user persistence and migration
 
 | Check | Expected |
 |---|---|
-| First launch with legacy history and preferences | A Personal profile is created with migrated history, theme, text size and custom duration; legacy keys remain intact |
-| Create a second profile | It has a distinct id and starts with independent empty history and default preferences |
-| Change theme, text size, timer and history in each profile | Switching restores each profile's own values and derived analytics |
-| Create a profile with empty, duplicate, control-character or overlong name | Save is prevented with an accessible explanation |
-| Rename and delete a profile | Rename works; deletion requires confirmation and leaves another profile active |
-| Start typing, choose another profile, cancel confirmation | Current profile and unfinished input remain unchanged |
-| Start typing, choose another profile, confirm | Timer stops and unfinished input is discarded |
-| Switch to Guest and finish a run | Temporary session results are visible but do not modify a saved profile |
-| Reload while Guest is active | The last saved profile reopens |
-| Update history in another open tab | The active tab refreshes its saved history and derived views |
+| First launch with a former multi-user record | Last selected regular user's history and preferences move to single-user keys; histories are not merged |
+| Inspect the former multi-user record after migration | It remains unchanged as a local recovery archive, including other users' records |
+| Reload after migration | Migration marker prevents a second import or duplicate history entries |
+| Finish a test, close and reopen the page | The completed result remains in history and analytics |
+| Open a second tab and update history or theme | The other tab refreshes history and appearance |
+| Use a fresh browser with no saved theme | Appearance selects System and follows the OS color preference |
+| Save Light or Dark and reload | The manually selected theme remains selected |
+| Remove or corrupt the saved theme | Theme returns to System |
+| Inspect the header and keyboard navigation | Text-size and Appearance controls align; there are no profile controls or dialogs |
 | Block localStorage writes | The page remains usable and reports that changes could not be saved |
 
-These checks are automated in the profile-specific section of `tests/browser-test.py` as well as available for manual verification.
+The migration, persistence, theme and cross-tab checks are automated in `tests/browser-test.py` and are also available for manual verification.
 
 ## Passages
 

@@ -17,20 +17,17 @@ Use this guide to explain the project in your own words. Read the linked source 
 
 ## Local data and analytics
 
-- A versioned `keystep.localProfiles.v1` record contains independent history, theme, text-size and custom-duration values for each profile id. Existing legacy values are copied into the first profile without deleting the originals.
-- Guest mode uses an in-memory storage adapter. It can run tests, but reload or switching away discards the guest history.
-- Each test captures its owner profile id when it begins; the completed result cannot be written under a different active profile.
+- `js/script.js` reads and writes the single-user history, theme, text-size and custom-duration keys in `localStorage`. Results remain available after closing and reopening this browser.
+- A small versioned startup migration copies the last selected regular user's values from the old `keystep.localProfiles.v1` record into the single-user keys. It leaves the old record untouched as a recovery archive, does not combine histories, and runs only once.
 - History keeps up to twenty result records and reads older records with optional newer fields.
 - Session pace samples feed the session chart. Consistency is `max(0, 100 × (1 − standard deviation / mean))`; fewer than three samples or a zero mean are reported as insufficient data.
 - Weak-key rates compare recorded misses with keystrokes, rather than comparing raw miss counts across sessions.
-- `renderAnalytics()` builds the keyboard heatmap in three standard QWERTY rows from the active profile's mistakes; CSS places it before the two trend plots and stacks the layout at smaller widths.
+- `renderAnalytics()` builds the keyboard heatmap in three standard QWERTY rows from saved mistakes; CSS places it before the two trend plots and stacks the layout at smaller widths.
 - The SVG mark in `assets/keystep-mark.svg` is a single teal rhythm line used as both the navigation mark and favicon.
 - History filters and CSV export operate on the locally stored records; no backend is involved.
-- The `storage` event refreshes the current profile when a different tab updates it. Since localStorage has no atomic transactions, simultaneous same-profile writes may still race.
+- The `storage` event refreshes history and appearance when another tab updates them. History additions are deduplicated by result id, though browser storage has no atomic transaction guarantee.
 
-## Profiles and boundaries
-
-Profiles are convenient local data partitions, not login or privacy controls. They are available to anyone who can access the same browser profile and do not synchronize across devices. The active saved profile id is remembered; Guest itself is not remembered, so a reload returns to the last saved profile.
+Saved data belongs to this browser profile and device. It is not password-protected and does not synchronize to other devices.
 
 ## What to explain honestly
 

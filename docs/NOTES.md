@@ -47,13 +47,14 @@ Storage can be unavailable entirely (private mode, blocked cookies) and the
 stored value can be anything, since users can edit it. Every read and write is
 wrapped, and every entry is validated field by field before it is displayed.
 
-**Adding local profiles without changing the typing engine.**
-The profile layer was added beneath the existing storage helpers. First launch
-copies legacy history and supported preferences into a versioned Personal
-profile, while leaving old keys in place as a recovery copy. During regression
-work, a history merge treated an empty list as a request to merge, so Clear
-history retained rows. The storage path now treats an explicit empty list as
-a replacement and still merges non-empty result saves by id.
+**Returning to a single-user storage model without losing browser data.**
+The final app reads and writes one set of history and preference keys. On the
+first launch after this change, it copies values from the last selected regular
+user in the former profile record. It leaves that record untouched as a
+recovery archive, so other users' history is not merged into the active list or
+removed. A version marker prevents the import from repeating on reload.
+Explicitly clearing history remains a replacement; completed tests merge
+concurrent additions by result id when another tab has newer rows.
 
 **Keeping analytics useful at every width.**
 The heatmap was previously rendered as one flat list, so CSS could not keep
@@ -77,7 +78,7 @@ The trend SVGs now leave the layout when their empty-state message is shown.
 | 9 | `style.css` declared `.typing-input` twice with conflicting rules | Reorganised the stylesheet into numbered sections with one rule per concern |
 | 10 | Nothing stopped a stale timer when a new test started from the mode buttons | `resetTest()` clears the interval before anything else |
 | 11 | A mistyped character past the end of the passage recorded `undefined` as a key | Guard `recordMistypedKey` against a missing expected character |
-| 12 | Clearing history could re-merge existing rows after profile storage was introduced | Treat an explicit empty history list as a clear; retain id-based merging for result saves |
+| 12 | Clearing history could re-merge existing rows during simultaneous-tab protection | Treat an explicit empty history list as a clear; retain id-based merging for result saves |
 
 ## Lessons learned
 
@@ -88,8 +89,8 @@ The trend SVGs now leave the layout when their empty-state message is shown.
   state the happy path never visits: a finished test, an empty history, a
   corrupted key, a tab in the background, a fast typist.
 - **Automated browser tests are worth the setup for UI work.** The expanded
-  suite covers typing, migration and profile isolation, and catches regressions that are easy to
-  miss by hand, like the layout overflowing at 320px.
+  suite covers typing, storage migration and persistence, and catches
+  regressions that are easy to miss by hand, like the layout overflowing at 320px.
 - **Separate meaning from appearance in CSS variables.** `--muted` was doing
   two unrelated jobs — interface text and dim passage text — which is why
   fixing contrast first made the passage look wrong.
@@ -101,4 +102,4 @@ The trend SVGs now leave the layout when their empty-state message is shown.
 
 ## Submission update
 
-The final visual pass aligns the display controls in the header, uses a teal rhythm mark, and groups the QWERTY heatmap with both trends. The final browser suite run reported 167 checks passed and zero failures; JavaScript syntax and whitespace checks passed too. Codex was used as an AI coding assistant for implementation and debugging; review the source and run the browser checks before presenting the project. Python 3.14 with Playwright is used for the regression suite. Profiles are local data partitions, not authentication or private storage; browser storage has no cross-device sync and no atomic transactions across tabs. Vercel deployment still requires an authenticated account connection and must not be described as live until its production URL is verified.
+The final visual pass aligns the display controls in the header, uses a teal rhythm mark, and groups the QWERTY heatmap with both trends. The simplified app uses one history and preference set per browser. Its one-time migration imports the last selected regular user's data and retains the old multi-user record as a recovery archive. The final simplified regression suite reported 138 checks passed and zero failures; JavaScript syntax and whitespace checks also passed. Codex was used as an AI coding assistant for implementation and debugging; review the source and run the browser checks before presenting the project. Python 3.14 with Playwright is used for the regression suite. Browser storage has no cross-device sync and no atomic transactions across tabs. Vercel deployment still requires an authenticated account connection and must not be described as live until its production URL is verified.

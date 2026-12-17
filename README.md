@@ -40,14 +40,6 @@ No frameworks, no backend, no build step. Open the file and it runs.
 
 <img src="assets/screenshots/mobile.png" width="320" alt="Mobile view">
 
-**Local profiles and management**
-
-![Saved profile selector](assets/screenshots/profiles.png)
-
-![Accessible profile management dialog](assets/screenshots/profile-management.png)
-
-![Profile controls on mobile](assets/screenshots/profiles-mobile.png)
-
 The analytics and history values visible in these screenshots are isolated browser-test fixtures, not a user's personal records.
 
 ---
@@ -95,9 +87,6 @@ The analytics and history values visible in these screenshots are isolated brows
 
 **Interface**
 - Keystep Studio visual identity with CSS design tokens and system, dark and light themes
-- Optional local profiles with separate history, analytics, appearance and custom timer preferences
-- Guest mode for temporary practice; guest tests are discarded and never enter saved profile history
-- Accessible profile creation, switching, renaming and confirmed deletion
 - Responsive from 320px phones up to wide desktops
 - Secondary text and error colours meet 4.5:1 contrast
 - Honours `prefers-reduced-motion`
@@ -209,17 +198,13 @@ backspace, and type the right one.
 
 ---
 
-## Profiles, themes and local storage
+## Themes and local storage
 
-Profiles are optional and stored only in this browser on this device. No account, backend, email or password is used. Profiles are not a security boundary: anyone with access to this browser profile can use them. Data does not sync to another browser or device.
+History, personal records, analytics, weak-key statistics, appearance, typing text size and custom timer duration are stored in this browser's `localStorage`. Completed tests remain available after reopening the app. Data stays local to this browser profile and device; it is not an account, private storage or cross-device sync.
 
-The first launch migrates valid legacy history and preferences into a “Personal” profile. Legacy keys are retained as a recovery copy; obsolete goal and default-time preferences are ignored. The versioned `keystep.localProfiles.v1` record stores per-profile data, including history, theme, typing text size and custom duration. Each profile’s analytics, personal records, trends and weak-key statistics are derived from only its own history. Guest mode uses in-memory state and discards it when leaving Guest or reloading; the previous saved profile is restored on reopen.
+On first launch after the single-user update, the app copies the last selected regular user's saved history and preferences into the existing single-user keys. It does not merge other users' histories. The former `keystep.localProfiles.v1` record is retained untouched as a recovery archive, so other saved users' data is not irreversibly erased. The migration is version-marked and does not repeat on reload. Malformed archived data is ignored while existing single-user keys remain available. Obsolete WPM goal, accuracy goal and default-time preferences are not used.
 
-An early inline script resolves the selected profile’s saved theme before rendering to avoid a wrong-theme flash. System mode responds to the operating system’s light/dark preference. Results from completed regular-profile tests are saved to that profile only. Clearing history, filtering, sorting and CSV export also operate on the active profile.
-
-Storage can be blocked or full. The app handles read/write failures and reports when it cannot save. It also listens for profile-store changes in other tabs and merges newly completed history entries by result id. Browser storage has no atomic transaction or cross-device sync, so simultaneous writes to the same profile from multiple tabs can still race.
-
-Stored records are user-editable and should not be considered private or trusted. Different browser profiles and devices naturally have separate local data.
+An early inline script resolves the saved theme before rendering to avoid a wrong-theme flash. System is the default and adapts to the operating system; manually selected Light and Dark themes persist. Storage read/write failures are handled. Other open tabs refresh history and appearance, and history saves merge concurrent additions by result id; browser `localStorage` still has no atomic transaction guarantee. Different browser profiles and devices keep independent data.
 
 ---
 
@@ -227,7 +212,7 @@ Stored records are user-editable and should not be considered private or trusted
 
 A manual checklist is in [`docs/TESTING.md`](docs/TESTING.md).
 
-The automated suite drives Chromium with Python Playwright and covers typing calculations, storage migration, profile lifecycle and isolation, themes, modes, custom durations, keyboard navigation, cross-tab refresh, and layouts from 320px through 1920px:
+The automated suite drives Chromium with Python Playwright and covers typing calculations, single-user persistence and migration, themes, modes, custom durations, keyboard navigation, cross-tab refresh, and layouts from 320px through 1920px:
 
 ```bash
 pip install playwright
@@ -237,7 +222,7 @@ python -m http.server 8899       # terminal 1, from the project root
 py -3.14 tests/browser-test.py   # terminal 2; use an installed Python with Playwright
 ```
 
-Final UI pass verification: **167 Playwright checks passed, 0 failed**;
+Final single-user pass verification: **138 Playwright checks passed, 0 failed**;
 `node --check js/script.js` and `git diff --check` also passed.
 
 ---
@@ -251,7 +236,7 @@ The project is static HTML/CSS/JavaScript. To configure the requested Vercel dep
 1. Import `harshjang/Typing_Speed_Test` from GitHub.
 2. Set the production branch to `feature/typing-speed-test`.
 3. Select the repository root, framework preset **Other**, and leave the build command empty. The root directory is the static output.
-4. Deploy, then verify the profile system, persistence, assets and responsive layout at the assigned production URL before publishing it here.
+4. Deploy, then verify persistence, assets and responsive layout at the assigned production URL before publishing it here.
 
 Keep any existing GitHub Pages configuration intact. The repository is at <https://github.com/harshjang/Typing_Speed_Test> on branch [`feature/typing-speed-test`](https://github.com/harshjang/Typing_Speed_Test/tree/feature/typing-speed-test).
 
