@@ -20,6 +20,7 @@ from playwright.sync_api import sync_playwright
 
 URL = "http://127.0.0.1:8899/index.html"
 HISTORY_KEY = "typingSpeedTest.history"
+SCREENSHOT_DIR = Path(__file__).resolve().parents[1] / "assets" / "screenshots"
 
 failures = []
 passes = 0
@@ -54,6 +55,8 @@ def run(page):
     check("passage renders characters", page.locator("#passage .char").count() > 50)
     check("cursor starts on the first character",
           "current" in page.locator("#passage .char").first.get_attribute("class"))
+    empty_trend_state = page.evaluate("() => ({plotHidden: document.querySelector('#wpm-chart').hidden, display: getComputedStyle(document.querySelector('#wpm-chart')).display, height: document.querySelector('#wpm-chart').getBoundingClientRect().height, messageHidden: document.querySelector('#wpm-chart-empty').hidden})")
+    check("empty analytics charts do not reserve a blank plot area", empty_trend_state["plotHidden"] and empty_trend_state["display"] == "none" and empty_trend_state["height"] == 0 and not empty_trend_state["messageHidden"], empty_trend_state)
 
     seen = []
     for _ in range(6):
@@ -249,13 +252,21 @@ def run(page):
     page.reload()
     summary = page.inner_text("#analytics-summary")
     check("goal and default-duration controls are removed", page.locator("#goal-wpm, #goal-accuracy, #default-duration").count() == 0)
-    check("text-size preference sits directly below appearance", page.locator(".theme-control").evaluate("el => el.nextElementSibling?.querySelector('#text-size') !== null"))
+    header_order = page.evaluate("[...document.querySelector('.header-tools').children].map(el => el.classList.contains('text-size-control') ? 'text-size' : 'appearance')")
+    check("typing text control sits immediately left of Appearance", header_order == ["text-size", "appearance"], header_order)
+    check("appearance and typing text selectors show consistent control heights", page.evaluate("Math.abs(document.querySelector('#theme-select').getBoundingClientRect().height - document.querySelector('#text-size').getBoundingClientRect().height) < 2"))
+    check("typing text selector offers the Medium size", page.locator("#text-size option[value='22']").inner_text() == "Medium")
     check("legacy text-size preference remains supported", page.locator("#text-size").input_value() == "26")
     check("legacy preferences do not change the preset timer", page.inner_text("#timer") == "15")
     check("analytics calculates average and best WPM", "50" in summary and "60" in summary, summary)
     check("analytics calculates average accuracy", "95.0%" in summary, summary)
+    check("analytics draws both trends with enough results", not page.locator("#wpm-chart").is_hidden() and not page.locator("#accuracy-chart").is_hidden())
     heat_label = page.evaluate("""() => [...document.querySelectorAll('#keyboard-heatmap .heat-key')].find(key => key.textContent === 'a')?.getAttribute('aria-label')""")
     check("heatmap reflects saved mistake counts", "4 recorded errors" in heat_label, heat_label)
+    key_rows = page.evaluate("[...document.querySelectorAll('.keyboard-row')].map(row => [...row.querySelectorAll('.heat-key')].map(key => key.textContent).join(''))")
+    check("heatmap follows standard QWERTY rows", key_rows == ["qwertyuiop", "asdfghjkl", "zxcvbnm"], key_rows)
+    components = page.evaluate("[...document.querySelector('.analytics-layout').children].map(node => node.classList.contains('keyboard-panel') ? 'keyboard' : node.querySelector('svg').id)")
+    check("analytics orders keyboard, WPM and accuracy side by side", components == ["keyboard", "wpm-chart", "accuracy-chart"], components)
     check("weak practice enables when mistake history exists", not page.is_disabled("#practice-btn"))
     check("weak practice progress uses saved sessions", "improving" in page.inner_text("#practice-summary"))
     page.click("#practice-btn")
@@ -310,6 +321,10 @@ def run(page):
     page.select_option("#theme-select", "dark")
     check("dark theme applies", page.locator("html").get_attribute("data-theme") == "dark")
     page.select_option("#theme-select", "system")
+
+    logo_svg = page.request.get("http://127.0.0.1:8899/assets/keystep-mark.svg").text()
+    check("updated logo asset uses teal and has no yellow-green stroke", "#64cfc2" in logo_svg and "#c4ef9a" not in logo_svg)
+    check("favicon uses the updated custom SVG mark", page.locator("link[rel='icon']").get_attribute("href") == "assets/keystep-mark.svg")
     check("system preference is selectable", page.locator("#theme-select").input_value() == "system")
 
     page.click('.content-mode[data-mode="punctuation"]')
@@ -334,6 +349,8 @@ def run(page):
         if seconds == "5":
             page.evaluate("() => { startTimestamp = Date.now() - 5000; finishTest(); }")
             check("custom duration is recorded in history", "5s" in page.locator("#history-body tr").first.inner_text())
+        if seconds == "600":
+            page.screenshot(path=str(SCREENSHOT_DIR / "custom-timer.png"), full_page=True)
     page.locator("#custom-seconds").fill("45")
     page.click("#apply-duration")
     page.evaluate("() => { startTimestamp = Date.now() - 30000; selectedTime = 45; return wordsPerMinute(100); }")
@@ -387,7 +404,30 @@ def run(page):
         overflow = page.evaluate(
             "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
         check(f"no horizontal overflow at {width}px", overflow <= 0, overflow)
+        if width == 768:
+            check("analytics uses two columns at tablet width", len(page.evaluate("getComputedStyle(document.querySelector('.analytics-layout')).gridTemplateColumns.split(' ')")) == 2)
+        if width == 390:
+            check("analytics uses one column on mobile", len(page.evaluate("getComputedStyle(document.querySelector('.analytics-layout')).gridTemplateColumns.split(' ')")) == 1)
     page.set_viewport_size({"width": 1280, "height": 900})
+    page.evaluate("""() => {
+        __testReplaceHistory(JSON.stringify([
+            {date:'2026-05-03T10:00:00Z',duration:15,mode:'words',wpm:62,accuracy:98,weakKeys:{e:2},keystrokes:100},
+            {date:'2026-05-02T10:00:00Z',duration:30,mode:'punctuation',wpm:54,accuracy:95,weakKeys:{a:1},keystrokes:80}
+        ]));
+        renderHistory(); renderAnalytics();
+    }""")
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.select_option("#text-size", "22")
+    page.emulate_media(color_scheme="dark")
+    page.select_option("#theme-select", "dark")
+    page.screenshot(path=str(SCREENSHOT_DIR / "desktop.png"), full_page=True)
+    page.select_option("#theme-select", "light")
+    page.screenshot(path=str(SCREENSHOT_DIR / "light.png"), full_page=True)
+    page.emulate_media(color_scheme="light")
+    page.select_option("#theme-select", "system")
+    page.screenshot(path=str(SCREENSHOT_DIR / "system.png"), full_page=True)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.screenshot(path=str(SCREENSHOT_DIR / "mobile.png"), full_page=True)
 
 
 with sync_playwright() as playwright:
@@ -456,8 +496,7 @@ with sync_playwright() as playwright:
         partner_csv = export_file.read()
     check("CSV export contains only active profile history", "72" in partner_csv and "55" not in partner_csv)
     profiles_page.click("#manage-profile")
-    screenshot_dir = Path(__file__).resolve().parents[1] / "assets" / "screenshots"
-    profiles_page.screenshot(path=str(screenshot_dir / "profile-management.png"), full_page=True)
+    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "profile-management.png"), full_page=True)
     profiles_page.fill("#profile-name", "Partner Renamed")
     profiles_page.click("#save-profile")
     check("profile can be renamed", profiles_page.locator("#profile-select").locator("option:checked").inner_text() == "Partner Renamed")
@@ -524,8 +563,10 @@ with sync_playwright() as playwright:
     target = profiles_page.evaluate("targetText")
     profiles_page.locator("#typing-input").focus()
     profiles_page.keyboard.type(target[:5])
+    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "typing.png"), full_page=True)
     profiles_page.wait_for_timeout(5600)
     check("guest can complete and view a temporary typing result", profiles_page.locator("#results").is_visible() and profiles_page.evaluate("loadHistory().length") == 1)
+    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "results.png"), full_page=True)
     profiles_page.reload()
     check("guest result is discarded after reload", profiles_page.locator("#profile-select").input_value() == original_id and profiles_page.evaluate("loadHistory().length") == 1 and profiles_page.evaluate("loadHistory()[0].wpm") == 55)
     tab_two = profiles_context.new_page()
@@ -538,9 +579,9 @@ with sync_playwright() as playwright:
     check("another tab refreshes active profile appearance", tab_two.locator("#theme-select").input_value() == "dark")
     tab_two.close()
     profiles_page.set_viewport_size({"width": 1440, "height": 1000})
-    profiles_page.screenshot(path=str(screenshot_dir / "profiles.png"), full_page=True)
+    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "profiles.png"), full_page=True)
     profiles_page.set_viewport_size({"width": 320, "height": 800})
-    profiles_page.screenshot(path=str(screenshot_dir / "profiles-mobile.png"), full_page=True)
+    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "profiles-mobile.png"), full_page=True)
     check("profile controls fit mobile viewport", profiles_page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
     profiles_context.close()
 
