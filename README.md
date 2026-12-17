@@ -14,6 +14,20 @@ No frameworks, no backend, no build step. Open the file and it runs.
 
 ![Typing in progress](assets/screenshots/typing.png)
 
+**Dark theme**
+
+![Keystep Studio dark interface](assets/screenshots/desktop.png)
+
+**Light and adaptive system themes**
+
+![Keystep Studio light interface](assets/screenshots/light.png)
+
+![Keystep Studio system interface](assets/screenshots/system.png)
+
+**Custom duration and mobile layout**
+
+![Custom timer selected](assets/screenshots/custom-timer.png)
+
 **Full page with results, weak keys and history**
 
 ![Desktop view](assets/screenshots/desktop.png)
@@ -39,6 +53,9 @@ No frameworks, no backend, no build step. Open the file and it runs.
 - Input locks when time expires
 - Restart from the button or with <kbd>Escape</kbd>; Tab remains normal keyboard navigation
 - Dark, light and system appearance themes, with a saved preference
+- Integrated custom timer from 5 to 600 seconds; longer values display as minutes and seconds
+- Optional WPM and accuracy goals, saved on this device
+- Persistent default duration and passage text-size preferences
 
 **Statistics**
 - Words per minute, both net and raw
@@ -56,6 +73,9 @@ No frameworks, no backend, no build step. Open the file and it runs.
 - Date, mode, WPM and accuracy saved for every finished test
 - Up to twenty attempts, newest first, surviving a page refresh
 - Average and best WPM, average accuracy, WPM and accuracy trends, plus a key error heatmap
+- Session pace samples and a consistency score when enough samples exist
+- Personal best marker for the current mode and duration
+- Filter and sort history, then export it as CSV
 - Corrupted or partial saved data is ignored rather than breaking the page
 - Clear history behind a confirmation dialog
 
@@ -123,6 +143,7 @@ Typing_Speed_Test/
 └── docs/
     ├── TESTING.md          # Manual testing checklist
     ├── DEMO-SCRIPT.md      # Two-minute demonstration script
+    ├── CODE-EXPLANATION.md # How to explain the main implementation
     └── NOTES.md            # Tools, challenges, bugs fixed, lessons learned
 ```
 
@@ -206,14 +227,14 @@ Clearing history removes that one key after a confirmation dialog.
 
 A manual checklist is in [`docs/TESTING.md`](docs/TESTING.md).
 
-The automated suite drives Chromium with Python Playwright and covers typing calculations, storage validation, theme and mode selection, keyboard navigation, and layout at five widths:
+The automated suite drives Chromium with Python Playwright and covers typing calculations, storage validation, theme and mode selection, custom durations, keyboard navigation, and layout from 320px through 1920px:
 
 ```bash
 pip install playwright
 playwright install chromium
 
-python -m http.server 8899     # terminal 1, from the project root
-python tests/browser-test.py   # terminal 2
+python -m http.server 8899       # terminal 1, from the project root
+py -3.14 tests/browser-test.py   # terminal 2; use an installed Python with Playwright
 ```
 
 ---

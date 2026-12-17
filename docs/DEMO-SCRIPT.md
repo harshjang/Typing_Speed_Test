@@ -1,120 +1,23 @@
-﻿# Two-minute demonstration script
+﻿# Keystep Studio: two-minute demo
 
-A narrated walkthrough for a screen recording or a live demo.
-Target length: **2 minutes**. Timings are cues, not a stopwatch.
+Prepare three short test records first so the analytics and weak-key practice are populated. Serve the project with `python -m http.server 8000` and use a clean browser at 100% zoom. Screen-record with OBS Studio or the built-in Windows Snipping Tool screen recorder. Keep the browser address visible only if recording the verified live deployment; no live deployment is configured yet.
 
-Before you start:
-- Serve the project (`python -m http.server 8000`) and open `localhost:8000`
-- Finish two or three tests first so the history section is not empty
-- Set the browser to a clean window, no bookmarks bar, 100% zoom
-
----
-
-### 0:00 – 0:15 — Opening
-
-> "This is a typing speed test I built with plain HTML, CSS and JavaScript.
-> No frameworks, no backend, no database. It measures how fast and how
-> accurately you type, shows you which keys you miss most, and keeps a history
-> of your attempts in the browser."
-
-*On screen: the full page, scrolled to the top.*
-
----
-
-### 0:15 – 0:35 — Starting a test
-
-> "The passage is chosen at random, and it never repeats twice in a row. The
-> timer doesn't start when the page loads — it starts on my first keystroke,
-> so there's no rush while you get ready."
-
-*Pause on the idle timer for a beat, then start typing.*
-
-> "As I type, every character is checked live. Correct characters brighten,
-> and the caret moves ahead of me."
-
----
-
-### 0:35 – 0:55 — Mistakes and corrections
-
-*Deliberately type two wrong letters.*
-
-> "A wrong character turns red immediately. I can backspace and fix it, and
-> the red mark clears — but the mistake is still counted. That's deliberate:
-> accuracy is measured per keystroke, so you can't backspace your way to a
-> perfect score. Speed is measured against the text as it stands, so fixing a
-> mistake does earn the character back."
-
-*Point at the accuracy figure, which is now below 100%.*
-
----
-
-### 0:55 – 1:10 — Modes and anti-cheating
-
-> "There are 15, 30 and 60 second modes, and Escape restarts at any time, while Tab works normally for keyboard navigation."
-
-*Click 30s, then 15s.*
-
-> "Pasting is blocked — otherwise the whole thing is meaningless."
-
-*Attempt Ctrl+V; nothing is inserted.*
-
-> "And if you type faster than the passage, more text is appended automatically,
-> so a 60 second test always runs the full 60 seconds."
-
----
-
-### 1:10 – 1:35 — Results and weak keys
-
-*Let the 15 second test run out.*
-
-> "When time expires, input locks and the results appear: words per minute,
-> accuracy, raw WPM before corrections, correct and wrong character counts,
-> and the duration. A word here is five characters, which is the standard
-> typing-test definition."
-
-*Scroll to the weak-key chips.*
-
-> "Below that is the part I find most useful — the keys I missed most often,
-> ranked. Every wrong keystroke is recorded against the key I was *meant* to
-> press, so this tells me exactly what to drill."
-
----
-
-### 1:35 – 1:55 — History and persistence
-
-*Scroll to Previous attempts.*
-
-> "Every finished test is saved to localStorage: date, mode, WPM and accuracy,
-> newest first, up to twenty attempts."
-
-*Refresh the page.*
-
-> "It survives a refresh. And if that stored data is ever corrupted or comes
-> from an older version, the app validates it and drops bad entries instead of
-> breaking. Clearing the history asks for confirmation first."
-
----
-
-### 1:55 – 2:00 — Close
-
-*Resize the window narrow, or show the mobile view.*
-
-> "It's responsive down to small phones, respects reduced-motion settings, and
-> the whole thing is three files: one HTML, one CSS, and the JavaScript.
-> Thanks for watching."
-
----
-
-## Quick cue card
-
-| Time | Beat | Action |
+| Time | Show | Voiceover |
 |---|---|---|
-| 0:00 | Intro | Full page |
-| 0:15 | Timer starts on first keystroke | Pause, then type |
-| 0:35 | Mistake and correction | Type two wrong letters, fix one |
-| 0:55 | Themes, modes, Escape restart, paste blocked | Click 30s/15s, try Ctrl+V |
-| 1:10 | Results panel | Let the clock run out |
-| 1:25 | Weak keys | Scroll to chips |
-| 1:35 | History + refresh | Scroll down, hit refresh |
-| 1:55 | Responsive close | Narrow the window |
+| 0:00–0:15 | Keystep Studio home and mark | “Keystep Studio is a lightweight typing practice app built with HTML, CSS and JavaScript. It tracks speed, accuracy and the keys I want to practice.” |
+| 0:15–0:30 | Theme menu; select Light, Dark, then System | “I can choose a fixed light or dark palette, or let System follow my device preference.” |
+| 0:30–0:45 | Choose 30 seconds, then Custom at 45 seconds | “There are quick presets and a custom timer from five seconds to ten minutes. It starts on the first keystroke.” |
+| 0:45–1:00 | Type accurately, then make and correct a typo | “Correct and incorrect characters are marked as I type. Fixing a typo improves the final text and speed, while the original mistake still counts against keystroke accuracy.” |
+| 1:00–1:15 | Show WPM and accuracy, then results | “The results include net and raw WPM, accuracy, personal best for this mode and duration, and pace consistency when there are enough samples.” |
+| 1:15–1:32 | Focus practice and heatmap | “Past mistakes identify focus keys. Practice uses those actual characters, and normalized error rates compare completed practice sessions.” |
+| 1:32–1:48 | Analytics and history controls; export CSV | “The dashboard summarizes performance and trends. I can filter and sort local history or download it as CSV.” |
+| 1:48–2:00 | Resize to phone width | “Preferences and history stay in this browser. The layout also adapts to phone screens, and Tab remains normal keyboard navigation.” |
 
+## Recording checklist
+
+- [ ] Have a few real attempts in history and at least two focus-practice sessions if you want to show progress comparisons.
+- [ ] Check the selected theme and timer before recording.
+- [ ] Close unrelated tabs and notifications; verify the browser zoom is 100%.
+- [ ] Record at a readable desktop size, then show the responsive phone layout.
+- [ ] Keep the recording near two minutes and review the exported file before sharing.
+- [ ] Do not describe localhost as the production deployment. Add the Vercel URL after it has been authenticated and verified.
