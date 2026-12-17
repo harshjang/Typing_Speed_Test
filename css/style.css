@@ -751,7 +751,6 @@ body { font-family: "Aptos", "Segoe UI", sans-serif; padding-top: 28px; }
     .header-tools .text-size-control, .header-tools .theme-control { position:static; margin:0; }
     .header-tools select { min-height:40px; }
     .header { padding-bottom:22px; }
-    .profile-control { top:auto; }
     .test-settings > .mode-selector { width:100%; min-width:0; flex-wrap:wrap; }
     .test-settings > .mode-selector .content-mode { flex:1 1 auto; padding-inline:10px; font-size:13px; }
     .test-settings > .mode-selector .mode-btn { min-width:0; }
@@ -811,22 +810,7 @@ button, select, input { touch-action:manipulation; }
 .header-tools .text-size-control, .header-tools .theme-control { position:static; display:flex; align-items:center; gap:8px; margin:0; color:var(--muted); font-size:var(--font-sm); }
 .header-tools select { min-height:38px; padding:7px 10px; border-radius:8px; background:var(--surface); color:var(--text); border:1px solid var(--surface-raised); font:inherit; }
 .header { padding-bottom:28px; }
-.profile-control { position:absolute; right:0; top:102px; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:var(--font-sm); }
-.profile-control { top:55px; }
-.profile-control select { max-width:150px; padding:7px 9px; border-radius:8px; background:var(--surface); color:var(--text); border:1px solid var(--surface-raised); font:inherit; }
-.profile-control button { padding:7px 10px; border-radius:8px; background:var(--surface-raised); color:var(--text); }
-#profile-notice { max-width:180px; }
-#profile-dialog { width:min(420px,calc(100vw - 32px)); margin:auto; padding:24px; color:var(--text); background:var(--surface); border:1px solid var(--surface-raised); border-radius:16px; }
-#profile-dialog::backdrop { background:rgba(4,10,14,.62); }
-#profile-dialog h2 { font-size:var(--font-section); margin-bottom:10px; }
-#profile-dialog p { color:var(--muted); font-size:var(--font-sm); line-height:1.5; margin:8px 0; }
-#profile-dialog label { display:block; margin:16px 0 6px; font-size:var(--font-sm); }
-#profile-dialog input { width:100%; padding:10px; color:var(--text); background:var(--background); border:1px solid var(--surface-raised); border-radius:8px; }
-#profile-dialog #profile-error { color:var(--error); min-height:1.4em; }
-.profile-dialog-actions { display:flex; gap:8px; align-items:center; }
-.profile-dialog-actions span { flex:1; }
-.profile-dialog-actions button { padding:9px 12px; border-radius:8px; background:var(--surface-raised); color:var(--text); }
-#save-profile { background:var(--accent); color:var(--background); }
+.header { padding-bottom:18px; margin-bottom:26px; }
 .logo h1 { font-size:var(--font-title); letter-spacing:-.035em; }
 .typing-title { font-size:var(--font-sm); letter-spacing:.08em; }
 .typing-hint, .stat-label { font-size:var(--font-xs); letter-spacing:.06em; }
@@ -848,8 +832,6 @@ button, select, input { touch-action:manipulation; }
     .keyboard-row:nth-child(2) { margin-inline:4%; }
     .keyboard-row:nth-child(3) { margin-inline:8%; }
     .text-size-control { position:static; margin-top:8px; }
-    .profile-control { position:static; flex-wrap:wrap; margin-top:8px; }
-    #profile-notice { flex-basis:100%; }
     .results { padding:18px 16px; }
     .performance-lead { justify-content:space-between; }
     .result-support { gap:8px 12px; }
