@@ -294,9 +294,27 @@ def run(page):
     check("weak practice starts disabled with empty history", page.is_disabled("#practice-btn"))
     check("heatmap renders accessible keys", page.locator("#keyboard-heatmap .heat-key").count() == 26)
 
+    page.click('.mode-btn[data-time="custom"]')
+    check("custom timer reveals integrated duration control", page.locator("#custom-duration").is_visible())
+    for invalid in ("", "-2", "5.5", "601", "0"):
+        page.locator("#custom-seconds").fill(invalid)
+        page.click("#apply-duration")
+        check("custom duration rejects " + repr(invalid), page.get_attribute("#custom-seconds", "aria-invalid") == "true")
+    for seconds, display in (("5", "5"), ("45", "45"), ("600", "10:00")):
+        page.locator("#custom-seconds").fill(seconds)
+        page.click("#apply-duration")
+        check("custom duration applies " + seconds, page.inner_text("#timer") == display, page.inner_text("#timer"))
+        check("custom duration persists", page.evaluate("localStorage.getItem('typingSpeedTest.customDuration')") == seconds)
+    page.locator("#custom-seconds").fill("45")
+    page.click("#apply-duration")
+    page.evaluate("() => { startTimestamp = Date.now() - 30000; selectedTime = 45; return wordsPerMinute(100); }")
+    check("custom-duration WPM uses real elapsed time", page.evaluate("() => wordsPerMinute(100)") == 40)
+    check("logo asset loads", page.locator(".logo-icon").evaluate("image => image.complete && image.naturalWidth > 0"))
+
     for seconds in ("30", "60"):
         page.click(f'.mode-btn[data-time="{seconds}"]')
-        check(f"{seconds}s mode sets the clock", page.inner_text("#timer") == seconds)
+        expected_clock = "1:00" if seconds == "60" else seconds
+        check(f"{seconds}s mode sets the clock", page.inner_text("#timer") == expected_clock)
         check(f"{seconds}s mode button is marked active",
               page.get_attribute(f'.mode-btn[data-time="{seconds}"]', "aria-pressed") == "true")
 
@@ -322,7 +340,7 @@ def run(page):
     # ------------------------------------------------------------------
     # Responsive layout
     # ------------------------------------------------------------------
-    for width in (320, 390, 768, 1024, 1440):
+    for width in (320, 375, 390, 768, 1024, 1280, 1440, 1920):
         page.set_viewport_size({"width": width, "height": 900})
         page.wait_for_timeout(150)
         overflow = page.evaluate(

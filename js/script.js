@@ -47,6 +47,10 @@ const practiceButton = document.getElementById("practice-btn");
 const practiceSummary = document.getElementById("practice-summary");
 const analyticsSummary = document.getElementById("analytics-summary");
 const keyboardHeatmap = document.getElementById("keyboard-heatmap");
+const customDurationPanel = document.getElementById("custom-duration");
+const customDurationInput = document.getElementById("custom-seconds");
+const customDurationError = document.getElementById("custom-duration-error");
+const applyDurationButton = document.getElementById("apply-duration");
 let selectedContentMode = "words";
 let practiceSession = false;
 
@@ -236,13 +240,18 @@ function startTimer() {
     startTimestamp = Date.now();
 
     timerInterval = setInterval(() => {
-        timerDisplay.textContent = Math.ceil(remainingSeconds());
+        timerDisplay.textContent = formatTime(Math.ceil(remainingSeconds()));
         updateLiveStatistics();
 
         if (remainingSeconds() <= 0) {
             finishTest();
         }
     }, 100);
+}
+
+function formatTime(seconds) {
+    if (seconds >= 60) return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    return String(seconds);
 }
 
 function stopTimer() {
@@ -667,7 +676,7 @@ function resetTest() {
     typingInput.disabled = false;
     typingArea.classList.remove("finished");
 
-    timerDisplay.textContent = selectedTime;
+    timerDisplay.textContent = formatTime(selectedTime);
     wpmDisplay.textContent = "0";
     accuracyDisplay.textContent = "100%";
     statusElement.textContent = "Start typing to begin the test.";
@@ -721,11 +730,37 @@ modeButtons.forEach((button) => {
         button.classList.add("active");
         button.setAttribute("aria-pressed", "true");
 
+        const isCustom = button.dataset.time === "custom";
+        customDurationPanel.hidden = !isCustom;
+        if (isCustom) {
+            const saved = Number(readStorage("typingSpeedTest.customDuration"));
+            customDurationInput.value = Number.isInteger(saved) && saved >= 5 && saved <= 600 ? saved : 45;
+            customDurationInput.focus();
+            return;
+        }
         selectedTime = Number(button.dataset.time);
 
         resetTest();
     });
 });
+
+function applyCustomDuration() {
+    const value = Number(customDurationInput.value);
+    if (!customDurationInput.value.trim() || !Number.isInteger(value) || value < 5 || value > 600) {
+        customDurationError.textContent = "Enter a whole number from 5 to 600.";
+        customDurationInput.setAttribute("aria-invalid", "true");
+        customDurationInput.focus();
+        return;
+    }
+    customDurationError.textContent = "";
+    customDurationInput.removeAttribute("aria-invalid");
+    selectedTime = value;
+    writeStorage("typingSpeedTest.customDuration", String(value));
+    resetTest();
+    statusElement.textContent = "Custom " + value + " second test. The timer starts on your first keystroke.";
+}
+applyDurationButton.addEventListener("click", applyCustomDuration);
+customDurationInput.addEventListener("keydown", (event) => { if (event.key === "Enter") applyCustomDuration(); });
 
 restartButton.addEventListener("click", resetTest);
 
@@ -741,6 +776,7 @@ document.addEventListener("keydown", (event) => {
 function setTheme(choice) {
     const resolved = choice === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : choice;
     document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themeChoice = choice;
     themeSelect.value = choice;
     writeStorage(THEME_KEY, choice);
 }
