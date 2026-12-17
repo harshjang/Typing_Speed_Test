@@ -49,6 +49,8 @@ def finish_15s_test(page):
 
 
 def run(page):
+    check("System is the default appearance for a fresh browser", page.locator("#theme-select").input_value() == "system" and page.locator("html").get_attribute("data-theme-choice") == "system")
+    check("single-user interface has no profile controls or guest mode", page.locator("#profile-select, #create-profile, #manage-profile, #profile-dialog").count() == 0)
     # ------------------------------------------------------------------
     # Passage rendering and random selection
     # ------------------------------------------------------------------
@@ -196,7 +198,7 @@ def run(page):
         {{date: '2026-01-02T10:00:00.000Z', duration: 30, wpm: 55, accuracy: 97.5}},
         {{date: '2026-01-01T10:00:00.000Z', duration: 60, wpm: 40, accuracy: 90}}
     ]))""")
-    page.evaluate("() => { activeProfile().data['typingSpeedTest.preferences'] = JSON.stringify({wpmGoal:'99',accuracyGoal:'100',defaultDuration:'60',textSize:'26'}); persistProfileStore(); }")
+    page.evaluate("() => localStorage.setItem('typingSpeedTest.preferences', JSON.stringify({wpmGoal:'99',accuracyGoal:'100',defaultDuration:'60',textSize:'26'}))")
     page.reload()
     check("newest attempt is listed first",
           "55" in page.locator("#history-body tr").first.inner_text())
@@ -318,6 +320,8 @@ def run(page):
     page.select_option("#theme-select", "light")
     check("light theme applies", page.locator("html").get_attribute("data-theme") == "light")
     check("theme preference persists", page.evaluate("readStorage(THEME_KEY)") == "light")
+    page.reload()
+    check("manually selected theme persists after reload", page.locator("#theme-select").input_value() == "light")
     page.select_option("#theme-select", "dark")
     check("dark theme applies", page.locator("html").get_attribute("data-theme") == "dark")
     page.select_option("#theme-select", "system")
@@ -433,7 +437,7 @@ def run(page):
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch()
     context = browser.new_context(viewport={"width": 1280, "height": 900})
-    context.add_init_script("window.__testReplaceHistory = raw => { activeProfile().data[HISTORY_KEY] = raw; persistProfileStore(); };")
+    context.add_init_script("window.__testReplaceHistory = raw => { localStorage.setItem('typingSpeedTest.history', raw); renderHistory(); renderAnalytics(); };")
     page = context.new_page()
 
     console_errors = []
@@ -445,187 +449,64 @@ with sync_playwright() as playwright:
 
     check("no console errors during the run", not console_errors, console_errors)
 
-    # Profile lifecycle, migration, isolation and guest behavior use a clean
-    # origin context so the long legacy regression flow cannot affect them.
-    profiles_context = browser.new_context(viewport={"width": 1280, "height": 900})
-    profiles_context.add_init_script("window.__testReplaceHistory = raw => { activeProfile().data[HISTORY_KEY] = raw; persistProfileStore(); };")
-    profiles_page = profiles_context.new_page()
-    profiles_page.add_init_script("""
-        localStorage.setItem('typingSpeedTest.history', JSON.stringify([
-            {date:'2026-02-01T10:00:00Z', duration:15, wpm:55, accuracy:97, weakKeys:{e:2}, keystrokes:20}
-        ]));
-        localStorage.setItem('typingSpeedTest.theme', 'light');
-        localStorage.setItem('typingSpeedTest.preferences', JSON.stringify({textSize:'26', goalWpm:100}));
-        localStorage.setItem('typingSpeedTest.customDuration', '90');
+    # Single-user migration, legacy archive preservation and cross-tab updates.
+    migration_context = browser.new_context(viewport={"width": 1280, "height": 900})
+    migration_page = migration_context.new_page()
+    migration_page.add_init_script("""
+        if (!localStorage.getItem('keystep.localProfiles.v1')) {
+        const before = [
+            {date:'2026-01-01T10:00:00Z', duration:15, wpm:32, accuracy:88, weakKeys:{a:3}, keystrokes:20},
+            {date:'2026-02-01T10:00:00Z', duration:30, wpm:88, accuracy:99, weakKeys:{e:2}, keystrokes:40}
+        ];
+        const archive = {version:1, lastProfileId:'active-b', profiles:[
+            {id:'profile-a', name:'Other', data:{'typingSpeedTest.history':JSON.stringify([before[0]]), 'typingSpeedTest.theme':'dark'}},
+            {id:'active-b', name:'Selected', data:{'typingSpeedTest.history':JSON.stringify([before[1]]), 'typingSpeedTest.theme':'light', 'typingSpeedTest.preferences':JSON.stringify({textSize:'26'}), 'typingSpeedTest.customDuration':'90'}}
+        ]};
+        localStorage.setItem('keystep.localProfiles.v1', JSON.stringify(archive));
+        localStorage.setItem('typingSpeedTest.history', JSON.stringify([before[0]]));
+        localStorage.setItem('typingSpeedTest.theme', 'dark');
+        window.profileArchiveBefore = JSON.stringify(archive);
+        }
     """)
-    profiles_page.goto(URL)
-    check("legacy history migrates to the initial profile", profiles_page.evaluate("loadHistory().length") == 1)
-    check("legacy appearance preference migrates", profiles_page.locator("#theme-select").input_value() == "light")
-    check("legacy text size migrates", profiles_page.locator("#text-size").input_value() == "26")
-    check("legacy custom duration migrates", profiles_page.locator("#custom-seconds").input_value() == "90")
-    check("legacy keys remain intact after migration", profiles_page.evaluate("localStorage.getItem('typingSpeedTest.history') !== null"))
-    profiles_page.reload()
-    check("migration does not duplicate existing history", profiles_page.evaluate("loadHistory().length") == 1)
-    original_id = profiles_page.locator("#profile-select").input_value()
-    profiles_page.click("#create-profile")
-    profiles_page.fill("#profile-name", "Practice Partner")
-    profiles_page.click("#save-profile")
-    partner_id = profiles_page.locator("#profile-select").input_value()
-    check("additional profile is created with stable distinct id", partner_id != original_id)
-    check("new profile has independent empty history", profiles_page.evaluate("loadHistory().length") == 0)
-    check("new profile gets default appearance", profiles_page.locator("#theme-select").input_value() == "system")
-    profiles_page.evaluate("__testReplaceHistory(JSON.stringify([{date:'2026-03-01T10:00:00Z', duration:15, wpm:72, accuracy:99}]))")
-    profiles_page.select_option("#theme-select", "dark")
-    profiles_page.select_option("#text-size", "18")
-    profiles_page.click('.mode-btn[data-time="custom"]')
-    profiles_page.fill("#custom-seconds", "55")
-    profiles_page.click("#apply-duration")
-    profiles_page.click("#restart-btn")
-    profiles_page.select_option("#profile-select", original_id)
-    check("switch restores first profile history", profiles_page.evaluate("loadHistory().length") == 1)
-    check("switch restores first profile appearance", profiles_page.locator("#theme-select").input_value() == "light")
-    check("switch restores first profile text size and custom timer", profiles_page.locator("#text-size").input_value() == "26" and profiles_page.locator("#custom-seconds").input_value() == "90")
-    check("profile analytics and weak-key data are independent", "55" in profiles_page.inner_text("#analytics-summary") and "72" not in profiles_page.inner_text("#analytics-summary") and profiles_page.evaluate("historicalWeakKeys().e === 2"))
-    profiles_page.select_option("#profile-select", partner_id)
-    check("switch restores second profile history independently", profiles_page.evaluate("loadHistory().length") == 1 and profiles_page.evaluate("loadHistory()[0].wpm") == 72)
-    check("second profile restores its own settings", profiles_page.locator("#theme-select").input_value() == "dark" and profiles_page.locator("#text-size").input_value() == "18" and profiles_page.locator("#custom-seconds").input_value() == "55")
-    with profiles_page.expect_download() as profile_download:
-        profiles_page.click("#export-history")
-    exported_path = profile_download.value.path()
-    with open(exported_path, "r", encoding="utf-8-sig") as export_file:
-        partner_csv = export_file.read()
-    check("CSV export contains only active profile history", "72" in partner_csv and "55" not in partner_csv)
-    profiles_page.click("#manage-profile")
-    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "profile-management.png"), full_page=True)
-    profiles_page.fill("#profile-name", "Partner Renamed")
-    profiles_page.click("#save-profile")
-    check("profile can be renamed", profiles_page.locator("#profile-select").locator("option:checked").inner_text() == "Partner Renamed")
-    profiles_page.reload()
-    check("last regular profile restores after reload", profiles_page.locator("#profile-select").input_value() == partner_id)
-    check("restored profile data remains isolated", profiles_page.evaluate("loadHistory()[0].wpm") == 72)
-    profiles_page.once("dialog", lambda dialog: dialog.accept())
-    profiles_page.click("#clear-history-btn")
-    check("history clearing applies only to active profile", profiles_page.evaluate("loadHistory().length") == 0)
-    profiles_page.select_option("#profile-select", original_id)
-    check("other profile history survives clearing", profiles_page.evaluate("loadHistory().length") == 1)
-    profiles_page.select_option("#profile-select", partner_id)
-    profiles_page.once("dialog", lambda dialog: dialog.dismiss())
-    profiles_page.click("#manage-profile")
-    profiles_page.click("#delete-profile")
-    check("cancelled deletion preserves profile", profiles_page.locator("#profile-select option").count() == 3)
-    profiles_page.once("dialog", lambda dialog: dialog.accept())
-    profiles_page.click("#delete-profile")
-    check("confirmed deletion removes only selected profile", profiles_page.locator("#profile-select option").count() == 2 and profiles_page.locator("#profile-select").input_value() == original_id)
-    guest_before = profiles_page.evaluate("loadHistory().length")
-    profiles_page.select_option("#profile-select", "guest")
-    check("guest mode is clearly identified as temporary", "not saved" in profiles_page.locator("#profile-select option:checked").inner_text().lower())
-    profiles_page.evaluate("() => writeStorage('typingSpeedTest.history', JSON.stringify([{date:'2026-03-02T10:00:00Z', duration:15, wpm:88, accuracy:99}]))")
-    profiles_page.select_option("#profile-select", original_id)
-    check("guest activity does not alter regular history", profiles_page.evaluate("loadHistory().length") == guest_before)
-    profiles_page.select_option("#profile-select", original_id)
-    profiles_page.locator("#typing-input").focus()
-    profiles_page.keyboard.type("ab")
-    profiles_page.click("#create-profile")
-    check("profile dialog is labelled and moves focus to its name field", profiles_page.locator("#profile-dialog").get_attribute("aria-labelledby") == "profile-dialog-title" and profiles_page.evaluate("document.activeElement.id") == "profile-name")
-    check("profile name length is constrained", profiles_page.locator("#profile-name").get_attribute("maxlength") == "32")
-    profiles_page.keyboard.press("Escape")
-    check("Escape closes profile dialog without restarting the test", profiles_page.locator("#profile-dialog").is_hidden() and profiles_page.locator("#typing-input").input_value() == "ab")
-    profiles_page.keyboard.press("Escape")
-    profiles_page.click("#create-profile")
-    profiles_page.fill("#profile-name", "")
-    profiles_page.click("#save-profile")
-    check("empty profile name is rejected accessibly", profiles_page.locator("#profile-error").inner_text() == "Enter a profile name.")
-    profiles_page.fill("#profile-name", "Personal")
-    profiles_page.click("#save-profile")
-    check("duplicate profile name is rejected", "already in use" in profiles_page.locator("#profile-error").inner_text())
-    profiles_page.locator("#profile-name").evaluate("element => { element.value = 'Bad\\u0001Name'; }")
-    profiles_page.click("#save-profile")
-    check("control characters are rejected in profile names", "Control characters" in profiles_page.locator("#profile-error").inner_text())
-    profiles_page.click("#cancel-profile")
-    profiles_page.click("#restart-btn")
-    profiles_page.locator("#typing-input").focus()
-    profiles_page.keyboard.type("abc")
-    profiles_page.once("dialog", lambda dialog: dialog.dismiss())
-    profiles_page.select_option("#profile-select", "guest")
-    check("cancelling active-test switch keeps the current profile and input", profiles_page.locator("#profile-select").input_value() == original_id and profiles_page.locator("#typing-input").input_value() == "abc")
-    profiles_page.once("dialog", lambda dialog: dialog.accept())
-    profiles_page.select_option("#profile-select", "guest")
-    check("confirming active-test switch discards the session", profiles_page.locator("#profile-select").input_value() == "guest" and profiles_page.locator("#typing-input").input_value() == "")
-    profiles_page.select_option("#profile-select", original_id)
-    profiles_page.select_option("#profile-select", "guest")
-    check("guest does not replace the remembered regular profile", profiles_page.evaluate("JSON.parse(localStorage.getItem('keystep.localProfiles.v1')).lastProfileId") == original_id)
-    profiles_page.reload()
-    check("reload restores the last regular profile after guest mode", profiles_page.locator("#profile-select").input_value() == original_id)
-    profiles_page.select_option("#profile-select", "guest")
-    profiles_page.click('.mode-btn[data-time="custom"]')
-    profiles_page.fill("#custom-seconds", "5")
-    profiles_page.click("#apply-duration")
-    target = profiles_page.evaluate("targetText")
-    profiles_page.locator("#typing-input").focus()
-    profiles_page.keyboard.type(target[:5])
-    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "typing.png"), full_page=True)
-    profiles_page.wait_for_timeout(5600)
-    check("guest can complete and view a temporary typing result", profiles_page.locator("#results").is_visible() and profiles_page.evaluate("loadHistory().length") == 1)
-    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "results.png"), full_page=True)
-    profiles_page.reload()
-    check("guest result is discarded after reload", profiles_page.locator("#profile-select").input_value() == original_id and profiles_page.evaluate("loadHistory().length") == 1 and profiles_page.evaluate("loadHistory()[0].wpm") == 55)
-    tab_two = profiles_context.new_page()
-    tab_two.goto(URL)
-    profiles_page.evaluate("__testReplaceHistory(JSON.stringify([{date:'2026-04-01T10:00:00Z', duration:15, wpm:64, accuracy:96}]))")
-    tab_two.wait_for_function("document.querySelectorAll('#history-body tr').length === 1")
-    check("another tab refreshes active profile history", tab_two.locator("#history-body tr").count() == 1 and "64" in tab_two.locator("#history-body tr").first.inner_text())
-    profiles_page.select_option("#theme-select", "dark")
-    tab_two.wait_for_function("document.querySelector('#theme-select').value === 'dark'")
-    check("another tab refreshes active profile appearance", tab_two.locator("#theme-select").input_value() == "dark")
-    tab_two.close()
-    profiles_page.set_viewport_size({"width": 1440, "height": 1000})
-    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "profiles.png"), full_page=True)
-    profiles_page.set_viewport_size({"width": 320, "height": 800})
-    profiles_page.screenshot(path=str(SCREENSHOT_DIR / "profiles-mobile.png"), full_page=True)
-    check("profile controls fit mobile viewport", profiles_page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
-    profiles_context.close()
+    migration_page.goto(URL)
+    check("profile controls and guest mode are removed", migration_page.locator("#profile-select, #create-profile, #manage-profile, #profile-dialog").count() == 0)
+    check("last selected regular history migrates without merging", migration_page.evaluate("loadHistory().length === 1 && loadHistory()[0].wpm === 88"))
+    check("selected regular profile preferences migrate", migration_page.locator("#theme-select").input_value() == "light" and migration_page.locator("#text-size").input_value() == "26" and migration_page.locator("#custom-seconds").input_value() == "90")
+    check("migrated history keeps weak-key analytics", migration_page.evaluate("historicalWeakKeys().e === 2 && document.querySelector('#analytics-summary').textContent.includes('88')"))
+    check("other regular profile data remains in untouched archive", migration_page.evaluate("localStorage.getItem('keystep.localProfiles.v1') === window.profileArchiveBefore && JSON.parse(localStorage.getItem('keystep.localProfiles.v1')).profiles[0].data['typingSpeedTest.history'].includes('32')"))
+    check("migration is marked complete", migration_page.evaluate("localStorage.getItem('keystep.singleUserMigration.v1') === '1'"))
+    migration_page.reload()
+    check("migration does not duplicate history on reload", migration_page.evaluate("loadHistory().length === 1 && loadHistory()[0].wpm === 88"))
+    migration_context.close()
 
-    deletion_context = browser.new_context()
-    active_tab = deletion_context.new_page()
-    active_tab.goto(URL)
-    deleted_profile_id = active_tab.locator("#profile-select").input_value()
-    active_tab.click("#create-profile")
-    active_tab.fill("#profile-name", "Spare Profile")
-    active_tab.click("#save-profile")
-    remaining_profile_id = active_tab.locator("#profile-select").input_value()
-    active_tab.select_option("#profile-select", deleted_profile_id)
-    deleting_tab = deletion_context.new_page()
-    deleting_tab.goto(URL)
-    active_tab.locator("#typing-input").focus()
-    active_tab.keyboard.type(active_tab.evaluate("targetText[0]"))
-    deleting_tab.click("#manage-profile")
-    deleting_tab.once("dialog", lambda dialog: dialog.accept())
-    deleting_tab.click("#delete-profile")
-    active_tab.wait_for_function("document.querySelector('#profile-notice').textContent.includes('deleted in another tab')")
-    check("deleting the active profile in another tab does not switch an unfinished test", active_tab.evaluate("activeProfileId") == deleted_profile_id)
-    active_tab.evaluate("finishTest()")
-    remaining_data = active_tab.evaluate("id => JSON.parse(localStorage.getItem('keystep.localProfiles.v1')).profiles.find(profile => profile.id === id)?.data || {}", remaining_profile_id)
-    check("completed result is not leaked into the other profile after deletion", "typingSpeedTest.history" not in remaining_data)
-    deleting_tab.close()
-    deletion_context.close()
+    sync_context = browser.new_context(viewport={"width": 1280, "height": 900})
+    sync_one = sync_context.new_page()
+    sync_two = sync_context.new_page()
+    sync_one.goto(URL)
+    sync_two.goto(URL)
+    sync_one.evaluate("writeStorage(HISTORY_KEY, JSON.stringify([{date:'2026-03-01T10:00:00Z',duration:15,wpm:64,accuracy:96}]))")
+    sync_two.wait_for_function("document.querySelectorAll('#history-body tr').length === 1")
+    check("single-user history refreshes in another tab", "64" in sync_two.locator("#history-body tr").first.inner_text())
+    sync_one.select_option("#theme-select", "dark")
+    sync_two.wait_for_function("document.querySelector('#theme-select').value === 'dark'")
+    check("single-user theme preference refreshes in another tab", sync_two.locator("#theme-select").input_value() == "dark")
+    sync_context.close()
 
-    corrupt_context = browser.new_context()
-    corrupt_page = corrupt_context.new_page()
-    corrupt_page.add_init_script("""
-        localStorage.setItem('keystep.localProfiles.v1', '{broken');
-        localStorage.setItem('typingSpeedTest.history', JSON.stringify([
-            {date:'2026-02-02T10:00:00Z', duration:15, wpm:31, accuracy:90}
-        ]));
-    """)
-    corrupt_page.goto(URL)
-    check("corrupted profile storage falls back to legacy migration", corrupt_page.evaluate("loadHistory().length") == 1 and corrupt_page.locator("#profile-select option").count() == 2)
-    corrupt_context.close()
+    invalid_theme_context = browser.new_context(color_scheme="light")
+    invalid_theme_page = invalid_theme_context.new_page()
+    invalid_theme_page.add_init_script("if (!localStorage.getItem('theme-fixture-seeded')) { localStorage.setItem('typingSpeedTest.theme', 'invalid-theme'); localStorage.setItem('theme-fixture-seeded', '1'); }")
+    invalid_theme_page.goto(URL)
+    check("invalid saved theme falls back to adaptive System", invalid_theme_page.locator("#theme-select").input_value() == "system" and invalid_theme_page.locator("html").get_attribute("data-theme-choice") == "system" and invalid_theme_page.locator("html").get_attribute("data-theme") == "light")
+    invalid_theme_page.select_option("#theme-select", "dark")
+    invalid_theme_page.reload()
+    check("manual theme selection persists after reload", invalid_theme_page.locator("#theme-select").input_value() == "dark" and invalid_theme_page.locator("html").get_attribute("data-theme") == "dark")
+    invalid_theme_context.close()
 
     blocked_context = browser.new_context()
     blocked_page = blocked_context.new_page()
     blocked_page.add_init_script("Storage.prototype.setItem = function () { throw new Error('blocked'); };")
     blocked_page.goto(URL)
-    check("blocked profile storage leaves app usable with a message", blocked_page.locator("#typing-input").is_visible() and "could not be saved" in blocked_page.locator("#profile-notice").inner_text().lower())
+    check("blocked storage leaves app usable and uses System appearance", blocked_page.locator("#typing-input").is_visible() and blocked_page.locator("#theme-select").input_value() == "system")
     blocked_context.close()
     browser.close()
 
