@@ -30,14 +30,16 @@
         </div>
 
         <p class="tagline">Find your rhythm. Build your flow.</p>
-        <label class="theme-control" for="theme-select">Appearance
-            <select id="theme-select" aria-label="Color theme">
-            <option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option>
-            </select>
-        </label>
-        <label class="text-size-control" for="text-size">Typing text
-            <select id="text-size"><option value="18">Compact</option><option value="22">Comfortable</option><option value="26">Large</option></select>
-        </label>
+        <div class="header-tools" aria-label="Display settings">
+            <label class="text-size-control" for="text-size">Typing text
+                <select id="text-size"><option value="18">Compact</option><option value="22" selected>Medium</option><option value="26">Large</option></select>
+            </label>
+            <label class="theme-control" for="theme-select">Appearance
+                <select id="theme-select" aria-label="Color theme">
+                    <option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option>
+                </select>
+            </label>
+        </div>
         <div class="profile-control">
             <label for="profile-select">Profile</label>
             <select id="profile-select" aria-label="Active local profile"></select>
@@ -160,12 +162,22 @@
         <section class="analytics" aria-label="Typing analytics">
             <h2>Practice analytics</h2>
             <div class="analytics-summary" id="analytics-summary"></div>
-            <div class="chart-grid">
-                <div><h3>WPM trend</h3><svg id="wpm-chart" role="img" aria-label="WPM trend chart"></svg><p class="chart-empty" id="wpm-chart-empty" hidden>Complete two tests to see your trend.</p></div>
-                <div><h3>Accuracy trend</h3><svg id="accuracy-chart" role="img" aria-label="Accuracy trend chart"></svg><p class="chart-empty" id="accuracy-chart-empty" hidden>Complete two tests to see your trend.</p></div>
+            <div class="analytics-layout">
+                <div class="keyboard-panel">
+                    <h3>Keyboard accuracy</h3>
+                    <div id="keyboard-heatmap" class="keyboard-heatmap" role="group" aria-label="Keyboard error frequency"></div>
+                </div>
+                <div class="trend-panel">
+                    <h3>WPM trend</h3>
+                    <svg id="wpm-chart" role="img" aria-label="WPM trend chart"></svg>
+                    <p class="chart-empty" id="wpm-chart-empty" hidden>Complete two tests to see your trend.</p>
+                </div>
+                <div class="trend-panel">
+                    <h3>Accuracy trend</h3>
+                    <svg id="accuracy-chart" role="img" aria-label="Accuracy trend chart"></svg>
+                    <p class="chart-empty" id="accuracy-chart-empty" hidden>Complete two tests to see your trend.</p>
+                </div>
             </div>
-            <h3>Keyboard accuracy</h3>
-            <div id="keyboard-heatmap" class="keyboard-heatmap" aria-label="Keyboard error frequency"></div>
         </section>
 
         <section class="weak-practice" aria-label="Weak key practice">

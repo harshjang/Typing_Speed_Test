@@ -418,8 +418,8 @@ function drawSessionChart(samples) {
     const svg = document.getElementById("session-chart");
     const empty = document.getElementById("session-chart-empty");
     svg.replaceChildren();
-    if (samples.length < 3) { svg.hidden = true; empty.hidden = false; return; }
-    svg.hidden = false; empty.hidden = true; svg.setAttribute("viewBox", "0 0 420 150");
+    if (samples.length < 3) { svg.hidden = true; svg.setAttribute("hidden", ""); svg.setAttribute("aria-hidden", "true"); empty.hidden = false; return; }
+    svg.hidden = false; svg.removeAttribute("hidden"); svg.removeAttribute("aria-hidden"); empty.hidden = true; svg.setAttribute("viewBox", "0 0 420 150");
     svg.setAttribute("aria-label", "Words per minute samples across the test: " + samples.join(", "));
     const max = Math.max(...samples, 1), min = Math.min(...samples, 0), range = Math.max(max - min, 1), ns = "http://www.w3.org/2000/svg";
     const addLabel = (x, y, text, anchor = "middle") => { const node=document.createElementNS(ns,"text"); node.setAttribute("x",x); node.setAttribute("y",y); node.setAttribute("text-anchor",anchor); node.setAttribute("fill","var(--muted)"); node.setAttribute("font-size","11"); node.textContent=text; svg.appendChild(node); };
@@ -1066,11 +1066,30 @@ function renderAnalytics() {
     analyticsSummary.innerHTML = "<span>Average WPM <b>" + Math.round(avg("wpm")) + "</b></span><span>Best WPM <b>" + best + "</b></span><span>Average accuracy <b>" + (history.length ? avg("accuracy").toFixed(1) : "0.0") + "%</b></span>";
     drawTrend("wpm-chart", history.map((entry) => entry.wpm), "WPM");
     drawTrend("accuracy-chart", history.map((entry) => entry.accuracy), "accuracy");
-    const errors = historicalWeakKeys(); keyboardHeatmap.innerHTML = "";
-    "qwertyuiopasdfghjklzxcvbnm".split("").forEach((key) => {
-        const count = errors[key] || 0, chip = document.createElement("span");
-        chip.className = "heat-key"; chip.textContent = key; chip.title = key + ": " + count + " recorded errors"; chip.setAttribute("aria-label", key + ": " + count + " recorded errors");
-        chip.style.setProperty("--error-level", Math.min(count / 8, 1)); keyboardHeatmap.appendChild(chip);
+    const errors = historicalWeakKeys();
+    keyboardHeatmap.replaceChildren();
+    [
+        { label: "Top row", keys: "qwertyuiop" },
+        { label: "Home row", keys: "asdfghjkl" },
+        { label: "Bottom row", keys: "zxcvbnm" }
+    ].forEach(({ label, keys }) => {
+        const row = document.createElement("div");
+        row.className = "keyboard-row";
+        row.style.setProperty("--key-count", keys.length);
+        row.setAttribute("role", "group");
+        row.setAttribute("aria-label", label);
+        keys.split("").forEach((key) => {
+            const count = errors[key] || 0;
+            const chip = document.createElement("span");
+            chip.className = "heat-key";
+            chip.textContent = key;
+            chip.title = key + ": " + count + " recorded errors";
+            chip.setAttribute("role", "img");
+            chip.setAttribute("aria-label", key + ": " + count + " recorded errors");
+            chip.style.setProperty("--error-level", Math.min(count / 8, 1));
+            row.appendChild(chip);
+        });
+        keyboardHeatmap.appendChild(row);
     });
     const ranked = Object.entries(errors).sort((a,b) => b[1]-a[1]).slice(0, 5);
     practiceButton.disabled = !ranked.length;
@@ -1086,8 +1105,8 @@ function renderAnalytics() {
 function drawTrend(id, values, label) {
     const svg = document.getElementById(id); svg.replaceChildren(); svg.setAttribute("viewBox", "0 0 300 90");
     const empty = document.getElementById(id + "-empty");
-    if (values.length < 2) { svg.hidden = true; empty.hidden = false; svg.setAttribute("aria-label", label + " trend unavailable until two results are saved"); return; }
-    svg.hidden = false; empty.hidden = true;
+    if (values.length < 2) { svg.hidden = true; svg.setAttribute("hidden", ""); svg.setAttribute("aria-hidden", "true"); empty.hidden = false; svg.setAttribute("aria-label", label + " trend unavailable until two results are saved"); return; }
+    svg.hidden = false; svg.removeAttribute("hidden"); svg.removeAttribute("aria-hidden"); empty.hidden = true;
     svg.setAttribute("aria-label", label + " trend across " + values.length + " recent tests: " + values.join(", "));
     const max = Math.max(...values, 1), points = values.map((value, index) => (values.length === 1 ? 150 : 10 + index * 280 / (values.length - 1)) + "," + (80 - value / max * 65)).join(" ");
     const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline"); line.setAttribute("points", points); line.setAttribute("fill", "none"); line.setAttribute("stroke", "var(--accent)"); line.setAttribute("stroke-width", "3"); svg.appendChild(line);
