@@ -51,6 +51,14 @@ const customDurationPanel = document.getElementById("custom-duration");
 const customDurationInput = document.getElementById("custom-seconds");
 const customDurationError = document.getElementById("custom-duration-error");
 const applyDurationButton = document.getElementById("apply-duration");
+const historyModeFilter = document.getElementById("history-mode");
+const historyDurationFilter = document.getElementById("history-duration");
+const historySortSelect = document.getElementById("history-sort");
+const exportHistoryButton = document.getElementById("export-history");
+const goalWpmInput = document.getElementById("goal-wpm");
+const goalAccuracyInput = document.getElementById("goal-accuracy");
+const textSizeSelect = document.getElementById("text-size");
+const defaultDurationSelect = document.getElementById("default-duration");
 let selectedContentMode = "words";
 let practiceSession = false;
 
@@ -82,6 +90,7 @@ let previousInputLength = 0;
 // Counts how often each expected character was typed wrongly,
 // e.g. { "e": 3, " ": 1 }. Used for the weak key summary.
 let mistypedKeys = {};
+let wpmSamples = [];
 
 // ========================================
 // 3. PASSAGE BUILDING AND RENDERING
@@ -242,6 +251,7 @@ function startTimer() {
     timerInterval = setInterval(() => {
         timerDisplay.textContent = formatTime(Math.ceil(remainingSeconds()));
         updateLiveStatistics();
+        if (testStarted && !testFinished) wpmSamples.push(wordsPerMinute(correctCharacterCount()));
 
         if (remainingSeconds() <= 0) {
             finishTest();
@@ -357,6 +367,11 @@ function showResults() {
     resultCharacters.textContent =
         correctCharacters + " / " + (totalKeystrokes - correctKeystrokes);
     resultDuration.textContent = Math.round(seconds) + "s";
+    const consistency = typingConsistency(wpmSamples);
+    document.getElementById("consistency-result").textContent = consistency === null ? "Not enough data" : consistency.toFixed(0) + "%";
+    const history = loadHistory();
+    const previousBest = Math.max(0, ...history.filter((entry) => (entry.mode || "words") === selectedContentMode && entry.duration === selectedTime).map((entry) => entry.wpm));
+    document.getElementById("personal-best-result").textContent = wordsPerMinute(correctCharacters) > previousBest ? "New personal best!" : "Best: " + previousBest + " WPM";
 
     renderWeakKeys();
 
@@ -375,6 +390,14 @@ function showResults() {
     renderAnalytics();
 
     resultsSection.hidden = false;
+}
+
+function typingConsistency(samples) {
+    if (!Array.isArray(samples) || samples.length < 3) return null;
+    const mean = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+    if (!mean) return null;
+    const variance = samples.reduce((sum, value) => sum + (value - mean) ** 2, 0) / samples.length;
+    return Math.max(0, Math.min(100, 100 * (1 - Math.sqrt(variance) / mean)));
 }
 
 // ========================================
@@ -563,7 +586,11 @@ function formatDate(isoString) {
 
 /** Draws the history table, or its empty state. */
 function renderHistory() {
-    const history = loadHistory();
+    let history = loadHistory();
+    if (historyModeFilter.value !== "all") history = history.filter((entry) => (entry.mode || "words") === historyModeFilter.value);
+    if (historyDurationFilter.value !== "all") history = history.filter((entry) => historyDurationFilter.value === "custom" ? ![15,30,60].includes(entry.duration) : entry.duration === Number(historyDurationFilter.value));
+    if (historySortSelect.value === "wpm") history.sort((a,b) => b.wpm-a.wpm);
+    if (historySortSelect.value === "accuracy") history.sort((a,b) => b.accuracy-a.accuracy);
 
     historyBody.innerHTML = "";
 
@@ -651,7 +678,8 @@ function finishTest() {
     typingArea.classList.add("finished");
 
     timerDisplay.textContent = "0";
-    statusElement.textContent = "Test complete. Press Escape to try again.";
+    const wpmGoal = Number(goalWpmInput.value), accuracyGoal = Number(goalAccuracyInput.value);
+    statusElement.textContent = "Test complete. " + (wpmGoal && Number(resultWpm.textContent) >= wpmGoal ? "WPM goal reached. " : "") + (accuracyGoal && accuracyPercentage() >= accuracyGoal ? "Accuracy goal reached. " : "") + "Press Escape to try again.";
 
     updateCharacterFeedback();
     updateLiveStatistics();
@@ -669,6 +697,7 @@ function resetTest() {
     correctKeystrokes = 0;
     previousInputLength = 0;
     mistypedKeys = {};
+    wpmSamples = [];
 
     resultsSection.hidden = true;
 
@@ -765,6 +794,30 @@ customDurationInput.addEventListener("keydown", (event) => { if (event.key === "
 restartButton.addEventListener("click", resetTest);
 
 clearHistoryButton.addEventListener("click", clearHistory);
+[historyModeFilter, historyDurationFilter, historySortSelect].forEach((control) => control.addEventListener("change", renderHistory));
+exportHistoryButton.addEventListener("click", () => {
+    const rows = loadHistory();
+    const fields = ["date", "duration", "mode", "wpm", "accuracy", "keystrokes", "practice"];
+    const csv = [fields.join(","), ...rows.map((row) => fields.map((field) => '"' + String(row[field] ?? "").replaceAll('"', '""') + '"').join(","))].join("\r\n");
+    const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); link.download = "keystep-history.csv"; link.click(); URL.revokeObjectURL(link.href);
+});
+
+const SETTINGS_KEY = "typingSpeedTest.preferences";
+function loadPreferences() {
+    try { const value = JSON.parse(readStorage(SETTINGS_KEY) || "{}"); return value && typeof value === "object" ? value : {}; }
+    catch (_) { return {}; }
+}
+function savePreferences() {
+    writeStorage(SETTINGS_KEY, JSON.stringify({ wpmGoal: goalWpmInput.value, accuracyGoal: goalAccuracyInput.value, textSize: textSizeSelect.value, defaultDuration: defaultDurationSelect.value }));
+}
+const preferences = loadPreferences();
+goalWpmInput.value = preferences.wpmGoal || "";
+goalAccuracyInput.value = preferences.accuracyGoal || "";
+textSizeSelect.value = ["18", "22", "26"].includes(preferences.textSize) ? preferences.textSize : "22";
+defaultDurationSelect.value = ["15", "30", "60", "custom"].includes(preferences.defaultDuration) ? preferences.defaultDuration : "15";
+function applyTextSize() { passageElement.style.fontSize = textSizeSelect.value + "px"; typingInput.style.fontSize = textSizeSelect.value + "px"; }
+applyTextSize();
+[goalWpmInput, goalAccuracyInput, textSizeSelect, defaultDurationSelect].forEach((control) => control.addEventListener("change", () => { savePreferences(); if (control === textSizeSelect) applyTextSize(); }));
 
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && event.target !== themeSelect) {
@@ -863,6 +916,18 @@ focusOverlay.addEventListener("click", () => {
 // START THE APPLICATION
 // ========================================
 
+const initialDuration = defaultDurationSelect.value;
+if (initialDuration === "custom") {
+    const lastCustom = Number(readStorage("typingSpeedTest.customDuration"));
+    if (Number.isInteger(lastCustom) && lastCustom >= 5 && lastCustom <= 600) selectedTime = lastCustom;
+    document.querySelector('.mode-btn[data-time="custom"]').classList.add("active");
+    document.querySelector('.mode-btn[data-time="15"]').classList.remove("active");
+    customDurationPanel.hidden = false;
+    customDurationInput.value = selectedTime;
+} else {
+    selectedTime = Number(initialDuration);
+    modeButtons.forEach((button) => { const active = button.dataset.time === initialDuration; button.classList.toggle("active", active); button.setAttribute("aria-pressed", String(active)); });
+}
 resetTest();
 renderHistory();
 renderAnalytics();

@@ -30,7 +30,7 @@
         <p class="tagline">Find your rhythm. Build your flow.</p>
         <label class="theme-control" for="theme-select">Appearance
             <select id="theme-select" aria-label="Color theme">
-                <option value="system">System</option><option value="dark">Dark</option><option value="light">Light</option>
+                <option value="system">System · follows device</option><option value="dark">Dark</option><option value="light">Light</option>
             </select>
         </label>
     </header>
@@ -60,6 +60,13 @@
             <button class="restart-btn" id="restart-btn">
                 <span aria-hidden="true">↻</span> Restart
             </button>
+        </section>
+
+        <section class="preferences" aria-label="Practice preferences">
+            <label>WPM goal <input id="goal-wpm" type="number" min="0" max="300" step="1" placeholder="Off"></label>
+            <label>Accuracy goal <input id="goal-accuracy" type="number" min="0" max="100" step="1" placeholder="Off"></label>
+            <label>Text size <select id="text-size"><option value="18">Compact</option><option value="22">Comfortable</option><option value="26">Large</option></select></label>
+            <label>Default time <select id="default-duration"><option value="15">15s</option><option value="30">30s</option><option value="60">60s</option><option value="custom">Custom</option></select></label>
         </section>
 
         <section class="stats" aria-label="Live statistics">
@@ -135,6 +142,18 @@
             <button id="practice-btn" disabled>Practice weak keys</button>
         </section>
 
+        <section class="history" aria-label="Previous attempts">
+            <div class="history-heading"><h2 class="history-title">Previous attempts</h2><button class="clear-history-btn" id="clear-history-btn">Clear history</button></div>
+            <div class="history-tools">
+                <label>Mode <select id="history-mode"><option value="all">All</option><option value="words">Words</option><option value="punctuation">Punctuation</option><option value="numbers">Numbers</option><option value="weak-practice">Weak practice</option></select></label>
+                <label>Duration <select id="history-duration"><option value="all">All</option><option value="15">15s</option><option value="30">30s</option><option value="60">60s</option><option value="custom">Custom</option></select></label>
+                <label>Sort <select id="history-sort"><option value="date">Newest</option><option value="wpm">WPM</option><option value="accuracy">Accuracy</option></select></label>
+                <button id="export-history">Export CSV</button>
+            </div>
+            <table class="history-table" id="history-table" hidden><thead><tr><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">WPM</th><th scope="col">Accuracy</th></tr></thead><tbody id="history-body"></tbody></table>
+            <p class="history-empty" id="history-empty" hidden>No tests saved yet. Finish a test and your result will appear here.</p>
+        </section>
+
         <section class="results" id="results" aria-label="Test results" hidden>
             <h2 class="results-title">Your result</h2>
 
@@ -163,7 +182,10 @@
                     <span class="result-label">TIME</span>
                     <span class="result-value" id="result-duration">0s</span>
                 </div>
+                <div class="result-card"><span class="result-label">CONSISTENCY</span><span class="result-value" id="consistency-result">—</span></div>
+                <div class="result-card"><span class="result-label">PERSONAL RECORD</span><span class="result-value" id="personal-best-result">—</span></div>
             </div>
+            <div class="result-consistency"><h3>Typing pace across the session</h3><svg id="session-chart" role="img" aria-label="WPM samples from this session"></svg><p>Consistency compares the variation in sampled WPM. Higher values mean steadier pace; fewer than three samples are not scored.</p></div>
 
             <div class="weak-keys-block">
                 <h3 class="weak-keys-title">Keys you missed most</h3>
@@ -172,30 +194,6 @@
             </div>
         </section>
 
-        <section class="history" aria-label="Previous attempts">
-            <div class="history-heading">
-                <h2 class="history-title">Previous attempts</h2>
-                <button class="clear-history-btn" id="clear-history-btn">
-                    Clear history
-                </button>
-            </div>
-
-            <table class="history-table" id="history-table" hidden>
-                <thead>
-                    <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Mode</th>
-                        <th scope="col">WPM</th>
-                        <th scope="col">Accuracy</th>
-                    </tr>
-                </thead>
-                <tbody id="history-body"></tbody>
-            </table>
-
-            <p class="history-empty" id="history-empty" hidden>
-                No tests saved yet. Finish a test and your result will appear here.
-            </p>
-        </section>
 
         <footer class="footer">
             <p>Built with HTML, CSS &amp; JavaScript</p>
