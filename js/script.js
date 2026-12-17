@@ -58,6 +58,12 @@ const exportHistoryButton = document.getElementById("export-history");
 const textSizeSelect = document.getElementById("text-size");
 let selectedContentMode = "words";
 let practiceSession = false;
+let activeProfileId = null;
+let profileStore = null;
+let guestMode = false;
+let guestStorage = {};
+let testOwnerProfileId = null;
+let profileDialogMode = "create";
 
 // ========================================
 // 2. STATE
@@ -382,6 +388,8 @@ function showResults() {
     renderWeakKeys();
 
     saveResultToHistory({
+        id: profileId(),
+        ownerProfileId: testOwnerProfileId,
         date: new Date().toISOString(),
         duration: selectedTime,
         wpm: wordsPerMinute(correctCharacters),
@@ -507,10 +515,12 @@ function renderWeakKeys() {
 
 const HISTORY_KEY = "typingSpeedTest.history";
 const THEME_KEY = "typingSpeedTest.theme";
+const SETTINGS_KEY = "typingSpeedTest.preferences";
 const MAX_HISTORY_ENTRIES = 20;
 
 /** Reads a key from localStorage, returning null if storage is unusable. */
 function readStorage(key) {
+    if ([HISTORY_KEY, THEME_KEY, SETTINGS_KEY, "typingSpeedTest.customDuration"].includes(key) && profileStore) return readProfileValue(key);
     try {
         return window.localStorage.getItem(key);
     } catch (error) {
@@ -520,13 +530,194 @@ function readStorage(key) {
 
 /** Writes to localStorage. Returns false if the write was refused. */
 function writeStorage(key, value) {
+    if (key === "typingSpeedTest.history" && guestMode) { guestStorage[key] = value; return true; }
+    if (["typingSpeedTest.theme", "typingSpeedTest.preferences", "typingSpeedTest.customDuration"].includes(key) && guestMode) { guestStorage[key] = value; return true; }
     try {
-        window.localStorage.setItem(key, value);
+        const store = readProfileStoreFromDisk() || profileStore;
+        const profile = store?.profiles.find((item) => item.id === activeProfileId);
+        if ([HISTORY_KEY, THEME_KEY, SETTINGS_KEY, "typingSpeedTest.customDuration"].includes(key) && !profile) return false;
+        if (profile && [HISTORY_KEY, THEME_KEY, SETTINGS_KEY, "typingSpeedTest.customDuration"].includes(key)) {
+            if (key === HISTORY_KEY && JSON.parse(value || "[]").length > 0) {
+                const incoming = JSON.parse(value || "[]");
+                let latest = [];
+                try { latest = JSON.parse(profile.data[key] || "[]"); } catch (_) {}
+                const identity = (entry) => entry.id || [entry.date, entry.duration, entry.mode, entry.wpm, entry.accuracy].join("|");
+                const merged = new Map([...incoming, ...latest].map((entry) => [identity(entry), entry]));
+                value = JSON.stringify([...merged.values()].slice(0, MAX_HISTORY_ENTRIES));
+            }
+            profile.data[key] = value;
+            profileStore = store;
+            window.localStorage.setItem(PROFILE_STORE_KEY, JSON.stringify(store));
+        } else window.localStorage.setItem(key, value);
         return true;
     } catch (error) {
+        profileNotice.textContent = "Changes could not be saved in this browser.";
         return false;
     }
 }
+
+const PROFILE_STORE_KEY = "keystep.localProfiles.v1";
+const PROFILE_VERSION = 1;
+const PROFILE_DATA_KEYS = [HISTORY_KEY, THEME_KEY, SETTINGS_KEY, "typingSpeedTest.customDuration"];
+const profileSelect = document.getElementById("profile-select");
+const profileNotice = document.getElementById("profile-notice");
+const profileDialog = document.getElementById("profile-dialog");
+const profileForm = document.getElementById("profile-form");
+const profileNameInput = document.getElementById("profile-name");
+const profileError = document.getElementById("profile-error");
+const deleteProfileButton = document.getElementById("delete-profile");
+
+function readProfileStoreFromDisk() {
+    try {
+        const value = JSON.parse(window.localStorage.getItem(PROFILE_STORE_KEY) || "null");
+        if (value?.version === PROFILE_VERSION && Array.isArray(value.profiles)) {
+            const seenIds = new Set();
+            value.profiles = value.profiles.filter((profile) => {
+                if (!profile || typeof profile.id !== "string" || !profile.id || seenIds.has(profile.id) ||
+                    typeof profile.name !== "string" || !profile.name.trim() || profile.name.length > 32 ||
+                    !profile.data || typeof profile.data !== "object" || Array.isArray(profile.data)) return false;
+                seenIds.add(profile.id);
+                return true;
+            });
+            value.profiles.forEach((profile) => {
+                PROFILE_DATA_KEYS.forEach((key) => {
+                    if (typeof profile.data[key] !== "string") delete profile.data[key];
+                });
+            });
+            return value;
+        }
+    } catch (_) {}
+    return null;
+}
+function profileId() { return globalThis.crypto?.randomUUID?.() || "profile-" + Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function initializeProfileStore() {
+    let store = readProfileStoreFromDisk();
+    if (!store || !store.profiles.length) {
+        const data = {};
+        PROFILE_DATA_KEYS.forEach((key) => { const raw = readStorage(key); if (raw !== null) data[key] = raw; });
+        store = { version: PROFILE_VERSION, lastProfileId: null, profiles: [{ id: profileId(), name: "Personal", data, createdAt: new Date().toISOString() }] };
+        try { window.localStorage.setItem(PROFILE_STORE_KEY, JSON.stringify(store)); }
+        catch (_) { profileNotice.textContent = "Profiles are temporary because browser storage is unavailable."; }
+    }
+    profileStore = store;
+    const remembered = store.profiles.find((item) => item.id === store.lastProfileId) || store.profiles[0];
+    activeProfileId = remembered.id;
+    return remembered;
+}
+function activeProfile() { return profileStore?.profiles.find((item) => item.id === activeProfileId) || null; }
+function readProfileValue(key) {
+    if (guestMode) return guestStorage[key] ?? null;
+    const profile = activeProfile();
+    return profile?.data?.[key] ?? null;
+}
+function applyThemeChoice(choice) {
+    const selected = ["system", "light", "dark"].includes(choice) ? choice : "system";
+    const resolved = selected === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : selected;
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.dataset.themeChoice = selected;
+    themeSelect.value = selected;
+}
+function renderProfiles() {
+    profileSelect.replaceChildren();
+    profileStore.profiles.forEach((profile) => { const option=document.createElement("option"); option.value=profile.id; option.textContent=profile.name; profileSelect.appendChild(option); });
+    const guest=document.createElement("option"); guest.value="guest"; guest.textContent="Guest · not saved"; profileSelect.appendChild(guest);
+    profileSelect.value=guestMode?"guest":activeProfileId;
+}
+function persistProfileStore() {
+    profileStore.lastProfileId = activeProfileId;
+    try { window.localStorage.setItem(PROFILE_STORE_KEY, JSON.stringify(profileStore)); profileNotice.textContent=""; return true; }
+    catch (_) { profileNotice.textContent="Profile changes could not be saved."; return false; }
+}
+function activateProfile(id, force = false) {
+    if (testStarted && !testFinished && !force && !window.confirm("Leave this unfinished test? Its results will be discarded.")) { renderProfiles(); return false; }
+    stopTimer(); resetTest();
+    if (id === "guest") { guestMode=true; guestStorage={}; }
+    else {
+        const target=profileStore.profiles.find((item)=>item.id===id);
+        if (!target) return false;
+        guestMode=false; activeProfileId=id; persistProfileStore();
+    }
+    const prefs=loadPreferences(); textSizeSelect.value=["18","22","26"].includes(prefs.textSize)?prefs.textSize:"22"; applyTextSize();
+    const savedTime=Number(readStorage("typingSpeedTest.customDuration"));
+    customDurationInput.value=Number.isInteger(savedTime)&&savedTime>=5&&savedTime<=600?savedTime:45;
+    if (document.querySelector('.mode-btn.active')?.dataset.time === "custom") selectedTime = Number(customDurationInput.value);
+    setTheme(["system","light","dark"].includes(readStorage(THEME_KEY))?readStorage(THEME_KEY):"system");
+    renderProfiles(); renderHistory(); renderAnalytics(); resetTest();
+    return true;
+}
+function profileNameError(name, exceptId = null) {
+    const clean=name.trim();
+    if (!clean) return "Enter a profile name.";
+    if (clean.length>32) return "Use 32 characters or fewer.";
+    if (/[\u0000-\u001f\u007f]/.test(clean)) return "Control characters are not allowed.";
+    if (profileStore.profiles.some((item)=>item.id!==exceptId&&item.name.toLocaleLowerCase()===clean.toLocaleLowerCase())) return "That profile name is already in use.";
+    return "";
+}
+function openProfileDialog(mode) {
+    profileDialogMode=mode; profileError.textContent=""; profileNameInput.value=mode==="rename"?activeProfile()?.name||"":"";
+    document.getElementById("profile-dialog-title").textContent=mode==="rename"?"Rename profile":"Create profile";
+    document.getElementById("save-profile").textContent=mode==="rename"?"Save":"Create";
+    deleteProfileButton.hidden=mode!=="rename"||profileStore.profiles.length<2;
+    profileDialog.showModal(); profileNameInput.focus();
+}
+
+initializeProfileStore();
+const initialCustomDuration = Number(readStorage("typingSpeedTest.customDuration"));
+if (Number.isInteger(initialCustomDuration) && initialCustomDuration >= 5 && initialCustomDuration <= 600) {
+    customDurationInput.value = initialCustomDuration;
+}
+renderProfiles();
+
+document.getElementById("create-profile").addEventListener("click", () => { if (guestMode) { profileNotice.textContent="Return to a saved profile to create another profile."; return; } openProfileDialog("create"); });
+document.getElementById("manage-profile").addEventListener("click", () => {
+    if (guestMode) { profileNotice.textContent="Choose a saved profile before managing profiles."; return; }
+    if (!activeProfile()) { profileNotice.textContent="This profile was removed in another tab. Select an available profile."; return; }
+    openProfileDialog("rename");
+});
+profileSelect.addEventListener("change", () => activateProfile(profileSelect.value));
+document.getElementById("cancel-profile").addEventListener("click", () => profileDialog.close());
+profileForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const error=profileNameError(profileNameInput.value, profileDialogMode==="rename"?activeProfileId:null);
+    if (error) { profileError.textContent=error; profileNameInput.focus(); return; }
+    if (testStarted&&!testFinished&&!window.confirm("Leave this unfinished test? Its results will be discarded.")) return;
+    const name=profileNameInput.value.trim();
+    if (profileDialogMode==="create") {
+        const profile={id:profileId(),name,data:{},createdAt:new Date().toISOString()}; profileStore.profiles.push(profile); activeProfileId=profile.id;
+    } else { const profile=activeProfile(); if (profile) profile.name=name; }
+    guestMode=false; persistProfileStore(); profileDialog.close(); activateProfile(activeProfileId,true);
+});
+deleteProfileButton.addEventListener("click", () => {
+    if (profileStore.profiles.length<2) return;
+    const profile=activeProfile();
+    if (!profile) { profileNotice.textContent="This profile was removed in another tab. Select an available profile."; profileDialog.close(); return; }
+    if (!window.confirm("Delete " + profile.name + " and its local history and preferences? This cannot be undone.")) return;
+    if (testStarted&&!testFinished&&!window.confirm("Discard the unfinished test too?")) return;
+    profileStore.profiles=profileStore.profiles.filter((item)=>item.id!==activeProfileId);
+    activeProfileId=profileStore.profiles[0].id; persistProfileStore(); profileDialog.close(); activateProfile(activeProfileId,true);
+});
+window.addEventListener("storage", (event) => {
+    if (event.key!==PROFILE_STORE_KEY) return;
+    const next=readProfileStoreFromDisk(); if (!next) return;
+    profileStore=next;
+    const exists=profileStore.profiles.some((item)=>item.id===activeProfileId);
+    if (!exists) {
+        if (testStarted&&!testFinished) { profileNotice.textContent="This profile was deleted in another tab. This test will not be saved."; return; }
+        activeProfileId=profileStore.profiles[0]?.id||null;
+        if (activeProfileId) activateProfile(activeProfileId,true);
+    } else if (!guestMode) {
+        renderProfiles();
+        const preferences = loadPreferences();
+        textSizeSelect.value = ["18", "22", "26"].includes(preferences.textSize) ? preferences.textSize : "22";
+        applyTextSize();
+        const savedDuration = Number(readStorage("typingSpeedTest.customDuration"));
+        customDurationInput.value = Number.isInteger(savedDuration) && savedDuration >= 5 && savedDuration <= 600 ? savedDuration : 45;
+        if (!testStarted && document.querySelector('.mode-btn.active')?.dataset.time === "custom") selectedTime = Number(customDurationInput.value);
+        applyThemeChoice(readStorage(THEME_KEY));
+        renderHistory();
+        renderAnalytics();
+    }
+});
 
 /** A stored entry is only used if every field is present and sane. */
 function isValidEntry(entry) {
@@ -577,6 +768,10 @@ function loadHistory() {
 
 /** Saves one finished test at the top of the history list. */
 function saveResultToHistory(entry) {
+    if (!guestMode && testOwnerProfileId && testOwnerProfileId !== activeProfileId) {
+        statusElement.textContent = "This test belongs to another profile and was not saved here.";
+        return false;
+    }
     const history = [entry].concat(loadHistory()).slice(0, MAX_HISTORY_ENTRIES);
 
     const saved = writeStorage(HISTORY_KEY, JSON.stringify(history));
@@ -663,11 +858,7 @@ function clearHistory() {
         return;
     }
 
-    try {
-        window.localStorage.removeItem(HISTORY_KEY);
-    } catch (error) {
-        // Nothing more we can do; the table below will show what is left.
-    }
+    writeStorage(HISTORY_KEY, "[]");
 
     renderHistory();
     renderAnalytics();
@@ -683,6 +874,7 @@ function startTest() {
     }
 
     testStarted = true;
+    testOwnerProfileId = guestMode ? null : activeProfileId;
     statusElement.textContent = "Test in progress. Keep going.";
 
     startTimer();
@@ -824,7 +1016,6 @@ exportHistoryButton.addEventListener("click", () => {
     const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); link.download = "keystep-history.csv"; link.click(); URL.revokeObjectURL(link.href);
 });
 
-const SETTINGS_KEY = "typingSpeedTest.preferences";
 function loadPreferences() {
     try { const value = JSON.parse(readStorage(SETTINGS_KEY) || "{}"); return value && typeof value === "object" ? value : {}; }
     catch (_) { return {}; }
@@ -839,18 +1030,15 @@ applyTextSize();
 textSizeSelect.addEventListener("change", () => { savePreferences(); applyTextSize(); });
 
 document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && event.target !== themeSelect) {
+    if (event.key === "Escape" && event.target !== themeSelect && !profileDialog.open) {
         event.preventDefault();
         resetTest();
     }
 });
 
 function setTheme(choice) {
-    const resolved = choice === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : choice;
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.dataset.themeChoice = choice;
-    themeSelect.value = choice;
-    writeStorage(THEME_KEY, choice);
+    applyThemeChoice(choice);
+    writeStorage(THEME_KEY, themeSelect.value);
 }
 themeSelect.addEventListener("change", () => setTheme(themeSelect.value));
 const colorScheme = matchMedia("(prefers-color-scheme: light)");
